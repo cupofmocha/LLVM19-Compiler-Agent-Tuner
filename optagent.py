@@ -383,9 +383,9 @@ class Run:
         rec["evidence"]["options_tested"] = self.tested()  # 写入推荐记录：重新生成报告时也保留
         rec["report"] = str(write_recommendation(project, rec))
         kb.put_recommendation(rec)
-        link = self.dir / "RECOMMENDATION.md"
-        link.unlink(missing_ok=True)
-        link.symlink_to(Path(rec["report"]).parent.parent / "LATEST.md")
+        latest = self.dir / "RECOMMENDATION.md"   # 复制而不是符号链接：结果文件夹被复制或移动后仍然有效
+        latest.unlink(missing_ok=True)
+        shutil.copyfile(Path(rec["report"]).parent.parent / "LATEST.md", latest)
         gate = ((rec["evidence"] or {}).get("chosen") or {}).get("gate") or {}
         self.save("search", {"status": rec["status"], "speedup": gate.get("geomean"), "flags": rec["flags"],
                              "report": rec["report"]})

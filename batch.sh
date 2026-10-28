@@ -83,7 +83,7 @@ Run the full pipeline (discover → screen → rank → search) on several kerne
              (default 3)
   --redo PHASE             rerun that phase (discover, screen, rank, search or nvcc) and the later ones for every file
   --only PHASE             run only that phase on the existing results, e.g. --only nvcc (no re-tuning)
-  --config FILE            use another discovery config (default: discovery.yaml), e.g. LLVM19_kernel_results/llvm19-nvccmath.yaml
+  --config FILE            use another discovery config (default: discovery.yaml), e.g. LLVM19_kernel_results/<experiment>.yaml
   ./batch.sh --progress    reopen the progress bar
   ./batch.sh --stop        stop the running batch
 

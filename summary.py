@@ -25,6 +25,7 @@ from toolchain import VERSION as LLVM_VERSION
 
 FONT = "Arial"
 MAIN_SETUP = "agent-tuned"  # 普通运行（./batch.sh、./optagent run，默认设置 discovery.yaml）的设置名
+AGENT_TUNED_EXPERIMENT = "llvm19-agent-tuned"  # 之前的默认设置（没有 nvcc 数值设置）作为实验运行的结果
 # Result 列的可选值（下拉列表）；前两个是有结果的内核，后两个是还没有结果的内核
 RESULTS_FINISHED = ("use suggested", "keep baseline")
 RESULTS_PENDING = ("not run yet", "started (not finished)")
@@ -166,18 +167,17 @@ def pending_rows(results_dir, kernels, done):
 
 
 def write_summary(results_dir, parse_kernel, all_kernels=None):
-    sources = [(results_dir, MAIN_SETUP)]  # 普通运行，然后各实验（results/standard 是普通结果的备份，不重复列出）
-    experiments = results_dir / "results"
-    if experiments.is_dir():
-        sources += [(p, p.name) for p in sorted(experiments.iterdir()) if p.is_dir() and p.name != "standard"]
+    # 只列出 agent 调优：普通运行，以及还没有普通运行的内核文件在 results/llvm19-agent-tuned/ 中的结果
+    # （之前的默认设置作为实验运行）；其他实验（nvccmath、预算消融）只在 RESULTS.md 中比较
+    sources = [(results_dir, MAIN_SETUP), (results_dir / "results" / AGENT_TUNED_EXPERIMENT, AGENT_TUNED_EXPERIMENT)]
     rows = []
     for root, setup in sources:
-        for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        for folder in sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else ():
             try:
                 kernel = parse_kernel(folder.name)
             except Exception:  # 不是内核文件目录
                 continue
-            row = kernel_row(folder, kernel, setup)
+            row = None if kernel.stem in {r["kernel"] for r in rows} else kernel_row(folder, kernel, setup)
             if row:
                 rows.append(row)
     # 同一内核文件的各设置排在一起：内核文件按最早的运行排序，同一内核文件内按运行的先后顺序
@@ -247,13 +247,14 @@ def write_summary(results_dir, parse_kernel, all_kernels=None):
         ("Generated", time.strftime("%Y-%m-%d %H:%M") + " by ./optagent summary, from saved results (no "
          "compilation; the plain PyTorch error is computed once per kernel on the GPU)."),
         ("Setup", f"{MAIN_SETUP}: a normal run (./batch.sh or ./optagent run) with the default settings "
-         "(discovery.yaml); results in LLVM19_kernel_results/<kernel>/. Other values are experiments, results in "
-         "LLVM19_kernel_results/results/<experiment>/<kernel>/, config LLVM19_kernel_results/<experiment>.yaml. "
-         "llvm19-agent-tuned: the default settings, run as an experiment. llvm19-nvccmath: nvcc --use_fast_math "
-         "numerics (clang -fgpu-flush-denormals-to-zero -fcuda-approx-transcendentals; approximate division and "
-         "square root, llc --nvptx-prec-divf32 / --nvptx-prec-sqrtf32, offered to the search) and a larger search "
-         "(32 TPE trials, 90 min, 4 finalists, top 10 options). Speedup vs baseline is against LLVM -O3 with the "
-         "same front-end flags as the setup. The LLVM 18.1.3 results are archived in llvm18_kernel_results/."),
+         "(discovery.yaml), which use nvcc --use_fast_math numerics (clang -fgpu-flush-denormals-to-zero "
+         "-fcuda-approx-transcendentals; approximate division and square root, llc --nvptx-prec-divf32 / "
+         "--nvptx-prec-sqrtf32, offered to the search); results in LLVM19_kernel_results/<kernel>/. "
+         f"{AGENT_TUNED_EXPERIMENT}: the earlier default settings without these numerics, run as an experiment "
+         f"(LLVM19_kernel_results/results/{AGENT_TUNED_EXPERIMENT}/<kernel>/), listed only for kernel files without "
+         "a normal run. Other experiments (llvm19-nvccmath, llvm19-agent-tuned-large) are compared in "
+         "LLVM19_kernel_results/RESULTS.md. Speedup vs baseline is against LLVM -O3 with the same front-end flags "
+         "as the setup. The LLVM 18.1.3 results are archived in llvm18_kernel_results/."),
         ("Source per kernel", "<result folder>/search.json, the recommendation record next to "
          "<result folder>/RECOMMENDATION.md, <result folder>/nvcc.json and <result folder>/timings.json."),
         ("Hardware / toolchain", f"NVIDIA RTX 3090 (sm_86). LLVM {LLVM_VERSION} pipeline: clang (CUDA front end) → opt (LLVM "

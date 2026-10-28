@@ -29,6 +29,9 @@ stages:
       # NVPTX 不在 LLVM 中分配寄存器（ptxas 分配并决定溢出）；LLVM 能影响的是 PTX 中的指令顺序：
       # SelectionDAG 调度器（list-burr = 自底向上减少寄存器压力）及其启发式
       - '^(pre-RA-sched|disable-sched-)'
+      # 与 nvcc --use_fast_math 相同的近似除法/开方（见下面的 frontend_flags）；准确性由验证把关
+      - '^nvptx-prec-(divf32|sqrtf32)$'
+    allow: [nvptx-prec-divf32, nvptx-prec-sqrtf32]   # 不受下面数值语义排除规则的限制
     # max_options: 20
   ptxas:
     # ptxas 没有 --print-all-options：`ptxas --help` 列出全部 40 个选项，但多数没有默认值或可选值，
@@ -70,7 +73,7 @@ exclude:
   - '^(amdgpu|r600|gcn|si-|hexagon|hvx|arm|aarch64|thumb|x86|ppc|riscv|mips|sparc|systemz|wasm|ve-|lanai|msp430|avr|bpf|xcore|loongarch|csky|m68k|polly|spirv|dx-)'
   # 调试、打印、诊断、插桩
   - '(print|debug|dump|view|verify|verbose|stats|statistic|trace|remark|bisect|graph|dot-|-dot|filter|only|stress|crash|abort|seed|profile|pgo|instrprof|coverage|sanitiz|asan|msan|tsan|memprof|summary|import|lto|cache|time)'
-  # 改变数值语义、ABI 或目标特性的选项（只调性能，不改结果）
+  # 改变数值语义、ABI 或目标特性的选项（只调性能，不改结果）；例外：stages.llc.allow 中与 nvcc 相同的数值设置
   - '(fast|fma|approx|prec|denorm|ftz|flush|reassoc|nan|unsafe|fp-|float|f16|short-ptr|abi|mattr|mcpu|march|emit-init-fini|lower-global-ctor|force-min-byval|structured-cfg)'
 
 values:
@@ -84,6 +87,8 @@ values:
   extra_factors:
     inline-threshold: [64, 256]
     inlinehint-threshold: [64, 256]
+  explicit:
+    nvptx-prec-divf32: [0, 1]      # 0 = div.approx（nvcc --use_fast_math），1 = div.full；默认 2 = IEEE
 
 screening:                         # 只编译：选项是否改变最终 cubin
   # 时间预算（分钟，可用 --screen-minutes 覆盖）：先测 llc、ptxas（复用缓存的 opt 输出，很便宜），
@@ -109,3 +114,9 @@ search:                            # tuning-agent：TPE + 细化 + 精简 + 确�
   trials: 12
   minutes: 30
   workers: 4
+
+# clang 前端参数：与 nvcc --use_fast_math 相同的数值设置（FTZ、近似超越函数），基线与候选都使用；
+# 原因与实验结果见 autotuner/build.py 的 NVCC_FLAGS。
+frontend_flags:
+  - -fgpu-flush-denormals-to-zero
+  - -fcuda-approx-transcendentals

@@ -61,9 +61,10 @@ class DiscoverTest(unittest.TestCase):
         for i, c in enumerate(opt, 1):
             first.setdefault(c.option, i)
         self.assertLess(first["slp-min-reg-size"], 70)  # SLP 提前：原先第 131 个取值；30 分钟约能筛选 134 个
-        for banned in ("nvptx-prec-divf32", "nvptx-fma-level", "nvptx-short-ptr", "misched-verbose-level",
-                       "nvptx-no-f16-math"):
+        for banned in ("nvptx-fma-level", "nvptx-short-ptr", "misched-verbose-level", "nvptx-no-f16-math"):
             self.assertNotIn(banned, names)  # 改变数值语义 / ABI / 调试类选项被排除
+        self.assertLessEqual({"nvptx-prec-divf32", "nvptx-prec-sqrtf32"}, names)  # 例外：与 nvcc --use_fast_math 相同
+        self.assertEqual(CFG["frontend_flags"], ["-fgpu-flush-denormals-to-zero", "-fcuda-approx-transcendentals"])
         capped, stats = discover("opt", {**CFG["stages"]["opt"], "max_options": 5}, CFG["exclude"], CFG["values"],
                                  str(optagent.fa_toolchain.BIN / "opt"))
         self.assertEqual(len({c.option for c in capped}), 5)  # 可选的硬上限

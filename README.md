@@ -115,10 +115,13 @@ phases unless `--redo PHASE` is given (that phase and all later ones are rerun);
 that phase. At the end, `run` prints how many options per compiler were found, screened, changed the binary and
 went into the search (the same table is in `DISCOVERY.md` and `RECOMMENDATION.md`). `--file` takes any of the 48
 FA2 kernel files; without it, `default_file` from `discovery.yaml` is used. The GPU must be idle for `rank` and
-`search` (same rule as `autotuner/fa.py`).
+`search` (same rule as `autotuner/fa.py`). By default the LLVM pipeline uses the same numerics as nvcc
+`--use_fast_math` (`frontend_flags` and the `nvptx-prec-*` options in `discovery.yaml`; the reason and the
+experiment results are in the comment at `NVCC_FLAGS` in `autotuner/build.py`).
 
 `LLVM19_kernel_results/kernel_optimization.xlsx` has one row per kernel file and setup with a finished search
-(`agent-tuned` = normal runs; experiments in `LLVM19_kernel_results/results/<experiment>/` are listed by name): suggested
+(`agent-tuned` = normal runs; `llvm19-agent-tuned` = the earlier default without the fast-math numerics, for files
+not rerun yet; the other experiments are compared in `LLVM19_kernel_results/RESULTS.md`): suggested
 flags, compile time (baseline and suggested), confirmed speedup (all shapes and unseen shapes), runtime
 change, kernel error (suggested, baseline) with the plain PyTorch fp16 error for the same worst case,
 accuracy and agent run time; a `Notes` sheet defines each column. `run` updates it after the

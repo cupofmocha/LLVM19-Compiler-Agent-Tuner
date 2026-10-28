@@ -35,6 +35,8 @@ for exp in $EXPS; do
   for spec in "${KERNELS[@]}"; do
     k=${spec%%:*}
     rm -rf "$OUT/$exp/$k" && cp -a "$R/$k" "$OUT/$exp/$k"
+    # 记录里的绝对路径指向 $R/$k（恢复时会被删除）：改为指向复制后的位置
+    grep -rlI "$HERE/$R/$k" "$OUT/$exp/$k" | xargs -r sed -i "s#$HERE/$R/$k#$HERE/$OUT/$exp/$k#g"
   done
   if tail -n 3 "$R/logs/batch.status" | grep -q "batch stopped"; then
     echo "batch stopped: restoring the standard results"

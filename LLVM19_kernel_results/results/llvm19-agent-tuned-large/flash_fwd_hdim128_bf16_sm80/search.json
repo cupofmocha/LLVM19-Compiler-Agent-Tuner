@@ -1,0 +1,15 @@
+{
+ "status": "validated",
+ "speedup": 1.2956060802956997,
+ "flags": {
+  "opt": [
+   "--inline-threshold=3600",
+   "--vectorize-slp=false"
+  ],
+  "llc": [
+   "--disable-lsr=true"
+  ],
+  "ptxas": []
+ },
+ "report": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/LLVM19_kernel_results/results/llvm19-agent-tuned-large/flash_fwd_hdim128_bf16_sm80/search/reports/flash_fwd_hdim128_bf16_sm80/9feef2711433/RECOMMENDATION.md"
+}

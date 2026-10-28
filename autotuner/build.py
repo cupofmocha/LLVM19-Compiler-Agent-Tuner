@@ -30,6 +30,11 @@ BUILD = HERE / "build" / f"llvm-{LLVM_VERSION}"  # 每个 LLVM 版本各自的�
 DISABLE = ["-DFLASHATTENTION_DISABLE_DROPOUT", "-DFLASHATTENTION_DISABLE_ALIBI",
            "-DFLASHATTENTION_DISABLE_LOCAL", "-DFLASHATTENTION_DISABLE_UNEVEN_K"]
 # nvcc（用户默认的编译器）：FA setup.py 中的 nvcc 参数；目标与 -D 宏与 clang 流程相同（sm_86、DISABLE）。
+# --use_fast_math（FTZ、近似超越函数、近似除法/开方）：LLVM 流程默认使用相同的数值设置（discovery.yaml 的
+# frontend_flags，搜索可尝试 llc --nvptx-prec-divf32/sqrtf32），比较的才是同一数值语义下的编译器。
+# 实验（LLVM 19.1.3，LLVM19_kernel_results/RESULTS.md）：bwd_hdim64 的 tuned/nvcc 从 0.928 提高到 0.954，
+# fwd 内核变化 ≤ 0.5%，误差与 nvcc 相同；只加大搜索预算（llvm19-agent-tuned-large）仍为 0.928，
+# 即提升来自数值设置而不是搜索预算。
 NVCC_FLAGS = ["-O3", "-std=c++17", "-U__CUDA_NO_HALF_OPERATORS__", "-U__CUDA_NO_HALF_CONVERSIONS__",
               "-U__CUDA_NO_HALF2_OPERATORS__", "-U__CUDA_NO_BFLOAT16_CONVERSIONS__",
               "--expt-relaxed-constexpr", "--expt-extended-lambda", "--use_fast_math"]
