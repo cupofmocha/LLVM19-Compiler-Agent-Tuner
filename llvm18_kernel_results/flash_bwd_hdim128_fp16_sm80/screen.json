@@ -1,0 +1,3342 @@
+{
+ "baseline_cubin": "7f9b60b96ad826e507956792988a1a3ea8757fb9a3703f53960e5532a9c22549",
+ "stage_seconds": {
+  "opt": 283.1462827960495,
+  "llc": 0.5673817690694705,
+  "ptxas": 2.072384743951261
+ },
+ "estimate_seconds": {
+  "opt": 357.2325616363378,
+  "llc": 3.2997081412759144,
+  "ptxas": 2.5904809299390763
+ },
+ "timeout": 849,
+ "minutes": 90.0,
+ "workers": 8,
+ "compiles": 214,
+ "parallel": false,
+ "seconds": 5309.436345219961,
+ "batch": 1,
+ "results": [
+  {
+   "stage": "opt",
+   "option": "inline-threshold",
+   "kind": "int",
+   "default": "225",
+   "value": 56,
+   "description": "Control the amount of inlining to perform (default = 225)",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-threshold",
+   "kind": "int",
+   "default": "225",
+   "value": 900,
+   "description": "Control the amount of inlining to perform (default = 225)",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-threshold",
+   "kind": "int",
+   "default": "225",
+   "value": 3600,
+   "description": "Control the amount of inlining to perform (default = 225)",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inlinehint-threshold",
+   "kind": "int",
+   "default": "325",
+   "value": 81,
+   "description": "Threshold for inlining functions with inline hint",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inlinehint-threshold",
+   "kind": "int",
+   "default": "325",
+   "value": 1300,
+   "description": "Threshold for inlining functions with inline hint",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inlinehint-threshold",
+   "kind": "int",
+   "default": "325",
+   "value": 5200,
+   "description": "Threshold for inlining functions with inline hint",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-call-penalty",
+   "kind": "int",
+   "default": "25",
+   "value": 6,
+   "description": "Call penalty that is applied per callsite when inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-call-penalty",
+   "kind": "int",
+   "default": "25",
+   "value": 100,
+   "description": "Call penalty that is applied per callsite when inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-call-penalty",
+   "kind": "int",
+   "default": "25",
+   "value": 400,
+   "description": "Call penalty that is applied per callsite when inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-call-penalty-sm-change",
+   "kind": "int",
+   "default": "10",
+   "value": 2,
+   "description": "Penalty of inlining a call that requires a change to PSTATE.SM",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-call-penalty-sm-change",
+   "kind": "int",
+   "default": "10",
+   "value": 40,
+   "description": "Penalty of inlining a call that requires a change to PSTATE.SM",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-call-penalty-sm-change",
+   "kind": "int",
+   "default": "10",
+   "value": 160,
+   "description": "Penalty of inlining a call that requires a change to PSTATE.SM",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-caller-superset-nobuiltin",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Allow inlining when caller has a superset of callee's nobuiltin attributes.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-cold-callsite-threshold",
+   "kind": "int",
+   "default": "45",
+   "value": 11,
+   "description": "Threshold for inlining cold callsites",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-cold-callsite-threshold",
+   "kind": "int",
+   "default": "45",
+   "value": 180,
+   "description": "Threshold for inlining cold callsites",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-cold-callsite-threshold",
+   "kind": "int",
+   "default": "45",
+   "value": 720,
+   "description": "Threshold for inlining cold callsites",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-cost-full",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Compute the full inline cost of a call site even when the cost exceeds the threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-deferral",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable deferred inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-deferral-scale",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "Scale to limit the cost of inline deferral",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-deferral-scale",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "Scale to limit the cost of inline deferral",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-deferral-scale",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "Scale to limit the cost of inline deferral",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-enable-cost-benefit-analysis",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the cost-benefit analysis for the inliner",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-instr-cost",
+   "kind": "int",
+   "default": "5",
+   "value": 1,
+   "description": "Cost of a single instruction when inlining",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-instr-cost",
+   "kind": "int",
+   "default": "5",
+   "value": 20,
+   "description": "Cost of a single instruction when inlining",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-instr-cost",
+   "kind": "int",
+   "default": "5",
+   "value": 80,
+   "description": "Cost of a single instruction when inlining",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-memaccess-cost",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Cost of load/store instruction when inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-memaccess-cost",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Cost of load/store instruction when inlining",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-priority-mode",
+   "kind": "enum",
+   "default": "size",
+   "value": "cost",
+   "description": "Choose the priority mode to use in module inline",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-priority-mode",
+   "kind": "enum",
+   "default": "size",
+   "value": "cost-benefit",
+   "description": "Choose the priority mode to use in module inline",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-savings-multiplier",
+   "kind": "int",
+   "default": "8",
+   "value": 2,
+   "description": "Multiplier to multiply cycle savings by during inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-savings-multiplier",
+   "kind": "int",
+   "default": "8",
+   "value": 32,
+   "description": "Multiplier to multiply cycle savings by during inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-savings-multiplier",
+   "kind": "int",
+   "default": "8",
+   "value": 128,
+   "description": "Multiplier to multiply cycle savings by during inlining",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-savings-profitable-multiplier",
+   "kind": "int",
+   "default": "4",
+   "value": 1,
+   "description": "A multiplier on top of cycle savings to decide whether the savings won't justify the cost",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-savings-profitable-multiplier",
+   "kind": "int",
+   "default": "4",
+   "value": 16,
+   "description": "A multiplier on top of cycle savings to decide whether the savings won't justify the cost",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-savings-profitable-multiplier",
+   "kind": "int",
+   "default": "4",
+   "value": 64,
+   "description": "A multiplier on top of cycle savings to decide whether the savings won't justify the cost",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-size-allowance",
+   "kind": "int",
+   "default": "100",
+   "value": 25,
+   "description": "The maximum size of a callee that get's inlined without sufficient cycle savings",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-size-allowance",
+   "kind": "int",
+   "default": "100",
+   "value": 400,
+   "description": "The maximum size of a callee that get's inlined without sufficient cycle savings",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-size-allowance",
+   "kind": "int",
+   "default": "100",
+   "value": 1600,
+   "description": "The maximum size of a callee that get's inlined without sufficient cycle savings",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-synthetic-count",
+   "kind": "int",
+   "default": "15",
+   "value": 3,
+   "description": "Initial synthetic entry count for inline functions.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-synthetic-count",
+   "kind": "int",
+   "default": "15",
+   "value": 60,
+   "description": "Initial synthetic entry count for inline functions.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "inline-synthetic-count",
+   "kind": "int",
+   "default": "15",
+   "value": 240,
+   "description": "Initial synthetic entry count for inline functions.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "extra-vectorizer-passes",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Run cleanup optimization passes after vectorization",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "force-vector-interleave",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Sets the vectorization interleave count. Zero is autoselect.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "force-vector-interleave",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Sets the vectorization interleave count. Zero is autoselect.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "force-vector-width",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Sets the SIMD width. Zero is autoselect.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "force-vector-width",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Sets the SIMD width. Zero is autoselect.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-look-ahead-depth",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "The maximum look-ahead depth for operand reordering scores",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-look-ahead-depth",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "The maximum look-ahead depth for operand reordering scores",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-look-ahead-depth",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "The maximum look-ahead depth for operand reordering scores",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-reg-size",
+   "kind": "int",
+   "default": "128",
+   "value": 32,
+   "description": "Attempt to vectorize for this register size in bits",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-reg-size",
+   "kind": "int",
+   "default": "128",
+   "value": 512,
+   "description": "Attempt to vectorize for this register size in bits",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-reg-size",
+   "kind": "int",
+   "default": "128",
+   "value": 2048,
+   "description": "Attempt to vectorize for this register size in bits",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-root-look-ahead-depth",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "The maximum look-ahead depth for searching best rooting option",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-root-look-ahead-depth",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "The maximum look-ahead depth for searching best rooting option",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-root-look-ahead-depth",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "The maximum look-ahead depth for searching best rooting option",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-vf",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Maximum SLP vectorization factor (0=unlimited)",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-max-vf",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Maximum SLP vectorization factor (0=unlimited)",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-min-reg-size",
+   "kind": "int",
+   "default": "128",
+   "value": 32,
+   "description": "Attempt to vectorize for this register size in bits",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-min-reg-size",
+   "kind": "int",
+   "default": "128",
+   "value": 512,
+   "description": "Attempt to vectorize for this register size in bits",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-min-reg-size",
+   "kind": "int",
+   "default": "128",
+   "value": 2048,
+   "description": "Attempt to vectorize for this register size in bits",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-min-tree-size",
+   "kind": "int",
+   "default": "3",
+   "value": 1,
+   "description": "Only vectorize small trees if they are fully vectorizable",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-min-tree-size",
+   "kind": "int",
+   "default": "3",
+   "value": 12,
+   "description": "Only vectorize small trees if they are fully vectorizable",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-min-tree-size",
+   "kind": "int",
+   "default": "3",
+   "value": 48,
+   "description": "Only vectorize small trees if they are fully vectorizable",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-optimize-identity-hor-reduction-ops",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Allow optimization of original scalar identity operations on matched horizontal reductions.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-recursion-max-depth",
+   "kind": "int",
+   "default": "12",
+   "value": 3,
+   "description": "Limit the recursion depth when building a vectorizable tree",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-recursion-max-depth",
+   "kind": "int",
+   "default": "12",
+   "value": 48,
+   "description": "Limit the recursion depth when building a vectorizable tree",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-recursion-max-depth",
+   "kind": "int",
+   "default": "12",
+   "value": 192,
+   "description": "Limit the recursion depth when building a vectorizable tree",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-schedule-budget",
+   "kind": "int",
+   "default": "100000",
+   "value": 25000,
+   "description": "Limit the size of the SLP scheduling region per block",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-schedule-budget",
+   "kind": "int",
+   "default": "100000",
+   "value": 400000,
+   "description": "Limit the size of the SLP scheduling region per block",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-schedule-budget",
+   "kind": "int",
+   "default": "100000",
+   "value": 1600000,
+   "description": "Limit the size of the SLP scheduling region per block",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Only vectorize if you gain more than this number",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Only vectorize if you gain more than this number",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-vectorize-hor",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Attempt to vectorize horizontal reductions",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "slp-vectorize-hor-store",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Attempt to vectorize horizontal reductions feeding into a store",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-loops",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Run the Loop vectorization passes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-memory-check-threshold",
+   "kind": "int",
+   "default": "128",
+   "value": 32,
+   "description": "The maximum allowed number of runtime memory checks",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-memory-check-threshold",
+   "kind": "int",
+   "default": "128",
+   "value": 512,
+   "description": "The maximum allowed number of runtime memory checks",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-memory-check-threshold",
+   "kind": "int",
+   "default": "128",
+   "value": 2048,
+   "description": "The maximum allowed number of runtime memory checks",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-num-stores-pred",
+   "kind": "int",
+   "default": "1",
+   "value": 4,
+   "description": "Max number of stores to be predicated behind an if.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-num-stores-pred",
+   "kind": "int",
+   "default": "1",
+   "value": 16,
+   "description": "Max number of stores to be predicated behind an if.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-scev-check-threshold",
+   "kind": "int",
+   "default": "16",
+   "value": 4,
+   "description": "The maximum number of SCEV checks allowed.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-scev-check-threshold",
+   "kind": "int",
+   "default": "16",
+   "value": 64,
+   "description": "The maximum number of SCEV checks allowed.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-scev-check-threshold",
+   "kind": "int",
+   "default": "16",
+   "value": 256,
+   "description": "The maximum number of SCEV checks allowed.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "vectorize-slp",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Run the SLP vectorization passes",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "pragma-unroll-and-jam-threshold",
+   "kind": "int",
+   "default": "1024",
+   "value": 256,
+   "description": "Unrolled size limit for loops with an unroll_and_jam(full) or unroll_count pragma.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "pragma-unroll-and-jam-threshold",
+   "kind": "int",
+   "default": "1024",
+   "value": 4096,
+   "description": "Unrolled size limit for loops with an unroll_and_jam(full) or unroll_count pragma.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "pragma-unroll-and-jam-threshold",
+   "kind": "int",
+   "default": "1024",
+   "value": 16384,
+   "description": "Unrolled size limit for loops with an unroll_and_jam(full) or unroll_count pragma.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "pragma-unroll-threshold",
+   "kind": "int",
+   "default": "16384",
+   "value": 4096,
+   "description": "Unrolled size limit for loops with an unroll(full) or unroll_count pragma.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "pragma-unroll-threshold",
+   "kind": "int",
+   "default": "16384",
+   "value": 65536,
+   "description": "Unrolled size limit for loops with an unroll(full) or unroll_count pragma.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "pragma-unroll-threshold",
+   "kind": "int",
+   "default": "16384",
+   "value": 262144,
+   "description": "Unrolled size limit for loops with an unroll(full) or unroll_count pragma.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-allow-loop-nests-peeling",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Allows loop nests to be peeled.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-allow-partial",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Allows loops to be partially unrolled until -unroll-threshold loop size is reached.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-allow-peeling",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Allows loops to be peeled when the dynamic trip count is known to be low.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-allow-remainder",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Allow generation of a loop remainder (extra iterations) when unrolling a loop.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-and-jam-count",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Use this unroll count for all loops including those with unroll_and_jam_count pragma values, for testing purposes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-and-jam-count",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Use this unroll count for all loops including those with unroll_and_jam_count pragma values, for testing purposes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-and-jam-threshold",
+   "kind": "int",
+   "default": "60",
+   "value": 15,
+   "description": "Threshold to use for inner loop when doing unroll and jam.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-and-jam-threshold",
+   "kind": "int",
+   "default": "60",
+   "value": 240,
+   "description": "Threshold to use for inner loop when doing unroll and jam.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-and-jam-threshold",
+   "kind": "int",
+   "default": "60",
+   "value": 960,
+   "description": "Threshold to use for inner loop when doing unroll and jam.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-count",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Use this unroll count for all loops including those with unroll_count pragma values, for testing purposes",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-count",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Use this unroll count for all loops including those with unroll_count pragma values, for testing purposes",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-force-peel-count",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Force a peel count regardless of profiling information.",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-force-peel-count",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Force a peel count regardless of profiling information.",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-full-max-count",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Set the max unroll count for full unrolling, for testing purposes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-full-max-count",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Set the max unroll count for full unrolling, for testing purposes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-count",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Set the max unroll count for partial and runtime unrolling, fortesting purposes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-count",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Set the max unroll count for partial and runtime unrolling, fortesting purposes",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-iteration-count-to-analyze",
+   "kind": "int",
+   "default": "10",
+   "value": 2,
+   "description": "Don't allow loop unrolling to simulate more than this number ofiterations when checking full unroll profitability",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-iteration-count-to-analyze",
+   "kind": "int",
+   "default": "10",
+   "value": 40,
+   "description": "Don't allow loop unrolling to simulate more than this number ofiterations when checking full unroll profitability",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-iteration-count-to-analyze",
+   "kind": "int",
+   "default": "10",
+   "value": 160,
+   "description": "Don't allow loop unrolling to simulate more than this number ofiterations when checking full unroll profitability",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-percent-threshold-boost",
+   "kind": "int",
+   "default": "400",
+   "value": 100,
+   "description": "The maximum 'boost' (represented as a percentage >= 100) applied to the threshold when aggressively unrolling a loop due to the dynamic cost savings. If completely unrolling a loop will reduce the total runtime from X to Y, we boost the loop unroll threshold to DefaultThreshold*std::min(MaxPercentThresholdBoost, X/Y). This limit avoids excessive code bloat.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-percent-threshold-boost",
+   "kind": "int",
+   "default": "400",
+   "value": 1600,
+   "description": "The maximum 'boost' (represented as a percentage >= 100) applied to the threshold when aggressively unrolling a loop due to the dynamic cost savings. If completely unrolling a loop will reduce the total runtime from X to Y, we boost the loop unroll threshold to DefaultThreshold*std::min(MaxPercentThresholdBoost, X/Y). This limit avoids excessive code bloat.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-percent-threshold-boost",
+   "kind": "int",
+   "default": "400",
+   "value": 6400,
+   "description": "The maximum 'boost' (represented as a percentage >= 100) applied to the threshold when aggressively unrolling a loop due to the dynamic cost savings. If completely unrolling a loop will reduce the total runtime from X to Y, we boost the loop unroll threshold to DefaultThreshold*std::min(MaxPercentThresholdBoost, X/Y). This limit avoids excessive code bloat.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-upperbound",
+   "kind": "int",
+   "default": "8",
+   "value": 2,
+   "description": "The max of trip count upper bound that is considered in unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-upperbound",
+   "kind": "int",
+   "default": "8",
+   "value": 32,
+   "description": "The max of trip count upper bound that is considered in unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-max-upperbound",
+   "kind": "int",
+   "default": "8",
+   "value": 128,
+   "description": "The max of trip count upper bound that is considered in unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-optsize-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "The cost threshold for loop unrolling when optimizing for size",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-optsize-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "The cost threshold for loop unrolling when optimizing for size",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-partial-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "The cost threshold for partial loop unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-partial-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "The cost threshold for partial loop unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-peel-count",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "Set the unroll peeling count, for testing purposes",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-peel-count",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "Set the unroll peeling count, for testing purposes",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-peel-max-count",
+   "kind": "int",
+   "default": "7",
+   "value": 1,
+   "description": "Max average trip count which will cause loop peeling.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-peel-max-count",
+   "kind": "int",
+   "default": "7",
+   "value": 28,
+   "description": "Max average trip count which will cause loop peeling.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-peel-max-count",
+   "kind": "int",
+   "default": "7",
+   "value": 112,
+   "description": "Max average trip count which will cause loop peeling.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-remainder",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Allow the loop remainder to be unrolled.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-revisit-child-loops",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enqueue and re-visit child loops in the loop PM after unrolling. This shouldn't typically be needed as child loops (or their clones) were already visited.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 1,
+   "description": "The cost threshold for loop unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold",
+   "kind": "int",
+   "default": "0",
+   "value": 16,
+   "description": "The cost threshold for loop unrolling",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold-aggressive",
+   "kind": "int",
+   "default": "300",
+   "value": 75,
+   "description": "Threshold (max size of unrolled loop) to use in aggressive (O3) optimizations",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold-aggressive",
+   "kind": "int",
+   "default": "300",
+   "value": 1200,
+   "description": "Threshold (max size of unrolled loop) to use in aggressive (O3) optimizations",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold-aggressive",
+   "kind": "int",
+   "default": "300",
+   "value": 4800,
+   "description": "Threshold (max size of unrolled loop) to use in aggressive (O3) optimizations",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold-default",
+   "kind": "int",
+   "default": "150",
+   "value": 37,
+   "description": "Default threshold (max size of unrolled loop), used in all but O3 optimizations",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold-default",
+   "kind": "int",
+   "default": "150",
+   "value": 600,
+   "description": "Default threshold (max size of unrolled loop), used in all but O3 optimizations",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "unroll-threshold-default",
+   "kind": "int",
+   "default": "150",
+   "value": 2400,
+   "description": "Default threshold (max size of unrolled loop), used in all but O3 optimizations",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-dfa-jump-thread",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable DFA jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-gvn-hoist",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the GVN hoisting pass (default = off)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-gvn-sink",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the GVN sinking pass (default = off)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-loop-distribute",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the new, experimental LoopDistribution Pass",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-loop-flatten",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the LoopFlatten Pass",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-loop-versioning-licm",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the experimental Loop Versioning LICM pass",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-loopinterchange",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable the experimental LoopInterchange Pass",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "enable-unroll-and-jam",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable Unroll And Jam Pass",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-control-flow-hoisting",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable control flow (and PHI) hoisting in LICM",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-force-thread-model-single",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Force thread model single in LICM pass",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-max-num-uses-traversed",
+   "kind": "int",
+   "default": "8",
+   "value": 2,
+   "description": "Max num uses visited for identifying load invariance in loop using invariant start (default = 8)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-max-num-uses-traversed",
+   "kind": "int",
+   "default": "8",
+   "value": 32,
+   "description": "Max num uses visited for identifying load invariance in loop using invariant start (default = 8)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-max-num-uses-traversed",
+   "kind": "int",
+   "default": "8",
+   "value": 128,
+   "description": "Max num uses visited for identifying load invariance in loop using invariant start (default = 8)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-mssa-max-acc-promotion",
+   "kind": "int",
+   "default": "250",
+   "value": 62,
+   "description": "[LICM & MemorySSA] When MSSA in LICM is disabled, this has no effect. When MSSA in LICM is enabled, then this is the maximum number of accesses allowed to be present in a loop in order to enable memory promotion.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-mssa-max-acc-promotion",
+   "kind": "int",
+   "default": "250",
+   "value": 1000,
+   "description": "[LICM & MemorySSA] When MSSA in LICM is disabled, this has no effect. When MSSA in LICM is enabled, then this is the maximum number of accesses allowed to be present in a loop in order to enable memory promotion.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-mssa-max-acc-promotion",
+   "kind": "int",
+   "default": "250",
+   "value": 4000,
+   "description": "[LICM & MemorySSA] When MSSA in LICM is disabled, this has no effect. When MSSA in LICM is enabled, then this is the maximum number of accesses allowed to be present in a loop in order to enable memory promotion.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-mssa-optimization-cap",
+   "kind": "int",
+   "default": "100",
+   "value": 25,
+   "description": "Enable imprecision in LICM in pathological cases, in exchange for faster compile. Caps the MemorySSA clobbering calls.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-mssa-optimization-cap",
+   "kind": "int",
+   "default": "100",
+   "value": 400,
+   "description": "Enable imprecision in LICM in pathological cases, in exchange for faster compile. Caps the MemorySSA clobbering calls.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-mssa-optimization-cap",
+   "kind": "int",
+   "default": "100",
+   "value": 1600,
+   "description": "Enable imprecision in LICM in pathological cases, in exchange for faster compile. Caps the MemorySSA clobbering calls.",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-versioning-max-depth-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "LoopVersioningLICM's threshold for maximum allowed loop nest/depth",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-versioning-max-depth-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "LoopVersioningLICM's threshold for maximum allowed loop nest/depth",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "licm-versioning-max-depth-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "LoopVersioningLICM's threshold for maximum allowed loop nest/depth",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-add-phi-translation",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Enable phi-translation of add instructions",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-bbs",
+   "kind": "int",
+   "default": "4",
+   "value": 1,
+   "description": "Max number of basic blocks on the path between hoisting locations (default = 4, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-bbs",
+   "kind": "int",
+   "default": "4",
+   "value": 16,
+   "description": "Max number of basic blocks on the path between hoisting locations (default = 4, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-bbs",
+   "kind": "int",
+   "default": "4",
+   "value": 64,
+   "description": "Max number of basic blocks on the path between hoisting locations (default = 4, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-chain-length",
+   "kind": "int",
+   "default": "10",
+   "value": 2,
+   "description": "Maximum length of dependent chains to hoist (default = 10, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-chain-length",
+   "kind": "int",
+   "default": "10",
+   "value": 40,
+   "description": "Maximum length of dependent chains to hoist (default = 10, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-chain-length",
+   "kind": "int",
+   "default": "10",
+   "value": 160,
+   "description": "Maximum length of dependent chains to hoist (default = 10, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-depth",
+   "kind": "int",
+   "default": "100",
+   "value": 25,
+   "description": "Hoist instructions from the beginning of the BB up to the maximum specified depth (default = 100, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-depth",
+   "kind": "int",
+   "default": "100",
+   "value": 400,
+   "description": "Hoist instructions from the beginning of the BB up to the maximum specified depth (default = 100, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-hoist-max-depth",
+   "kind": "int",
+   "default": "100",
+   "value": 1600,
+   "description": "Hoist instructions from the beginning of the BB up to the maximum specified depth (default = 100, unlimited = -1)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-block-speculations",
+   "kind": "int",
+   "default": "600",
+   "value": 150,
+   "description": "Max number of blocks we're willing to speculate on (and recurse into) when deducing if a value is fully available or not in GVN (default = 600)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-block-speculations",
+   "kind": "int",
+   "default": "600",
+   "value": 2400,
+   "description": "Max number of blocks we're willing to speculate on (and recurse into) when deducing if a value is fully available or not in GVN (default = 600)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-block-speculations",
+   "kind": "int",
+   "default": "600",
+   "value": 9600,
+   "description": "Max number of blocks we're willing to speculate on (and recurse into) when deducing if a value is fully available or not in GVN (default = 600)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-deps",
+   "kind": "int",
+   "default": "100",
+   "value": 25,
+   "description": "Max number of dependences to attempt Load PRE (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-deps",
+   "kind": "int",
+   "default": "100",
+   "value": 400,
+   "description": "Max number of dependences to attempt Load PRE (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-deps",
+   "kind": "int",
+   "default": "100",
+   "value": 1600,
+   "description": "Max number of dependences to attempt Load PRE (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-insns",
+   "kind": "int",
+   "default": "100",
+   "value": 25,
+   "description": "Max number of instructions to scan in each basic block in GVN (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-insns",
+   "kind": "int",
+   "default": "100",
+   "value": 400,
+   "description": "Max number of instructions to scan in each basic block in GVN (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-insns",
+   "kind": "int",
+   "default": "100",
+   "value": 1600,
+   "description": "Max number of instructions to scan in each basic block in GVN (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-visited-insts",
+   "kind": "int",
+   "default": "100",
+   "value": 25,
+   "description": "Max number of visited instructions when trying to find dominating value of select dependency (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-visited-insts",
+   "kind": "int",
+   "default": "100",
+   "value": 400,
+   "description": "Max number of visited instructions when trying to find dominating value of select dependency (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "gvn-max-num-visited-insts",
+   "kind": "int",
+   "default": "100",
+   "value": 1600,
+   "description": "Max number of visited instructions when trying to find dominating value of select dependency (default = 100)",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-code-sinking",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable code sinking",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-guard-widening-window",
+   "kind": "int",
+   "default": "3",
+   "value": 1,
+   "description": "How wide an instruction window to bypass looking for another guard",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-guard-widening-window",
+   "kind": "int",
+   "default": "3",
+   "value": 12,
+   "description": "How wide an instruction window to bypass looking for another guard",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-guard-widening-window",
+   "kind": "int",
+   "default": "3",
+   "value": 48,
+   "description": "How wide an instruction window to bypass looking for another guard",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-lower-dbg-declare",
+   "kind": "int",
+   "default": "1",
+   "value": 4,
+   "description": "",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-lower-dbg-declare",
+   "kind": "int",
+   "default": "1",
+   "value": 16,
+   "description": "",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-copied-from-constant-users",
+   "kind": "int",
+   "default": "300",
+   "value": 75,
+   "description": "Maximum users to visit in copy from constant transform",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-copied-from-constant-users",
+   "kind": "int",
+   "default": "300",
+   "value": 1200,
+   "description": "Maximum users to visit in copy from constant transform",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-copied-from-constant-users",
+   "kind": "int",
+   "default": "300",
+   "value": 4800,
+   "description": "Maximum users to visit in copy from constant transform",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-num-phis",
+   "kind": "int",
+   "default": "512",
+   "value": 128,
+   "description": "Maximum number phis to handle in intptr/ptrint folding",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-num-phis",
+   "kind": "int",
+   "default": "512",
+   "value": 2048,
+   "description": "Maximum number phis to handle in intptr/ptrint folding",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-num-phis",
+   "kind": "int",
+   "default": "512",
+   "value": 8192,
+   "description": "Maximum number phis to handle in intptr/ptrint folding",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-sink-users",
+   "kind": "int",
+   "default": "32",
+   "value": 8,
+   "description": "Maximum number of undroppable users for instruction sinking",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-sink-users",
+   "kind": "int",
+   "default": "32",
+   "value": 128,
+   "description": "Maximum number of undroppable users for instruction sinking",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-max-sink-users",
+   "kind": "int",
+   "default": "32",
+   "value": 512,
+   "description": "Maximum number of undroppable users for instruction sinking",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-maxarray-size",
+   "kind": "int",
+   "default": "1024",
+   "value": 256,
+   "description": "Maximum array size considered when doing a combine",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-maxarray-size",
+   "kind": "int",
+   "default": "1024",
+   "value": 4096,
+   "description": "Maximum array size considered when doing a combine",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-maxarray-size",
+   "kind": "int",
+   "default": "1024",
+   "value": 16384,
+   "description": "Maximum array size considered when doing a combine",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "instcombine-negator-enabled",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Should we attempt to sink negations?",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-across-loop-headers",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Allow JumpThreading to thread across loop headers, for testing",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-implication-search-threshold",
+   "kind": "int",
+   "default": "3",
+   "value": 1,
+   "description": "The number of predecessors to search for a stronger condition to use to thread over a weaker condition",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-implication-search-threshold",
+   "kind": "int",
+   "default": "3",
+   "value": 12,
+   "description": "The number of predecessors to search for a stronger condition to use to thread over a weaker condition",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-implication-search-threshold",
+   "kind": "int",
+   "default": "3",
+   "value": 48,
+   "description": "The number of predecessors to search for a stronger condition to use to thread over a weaker condition",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-phi-threshold",
+   "kind": "int",
+   "default": "76",
+   "value": 19,
+   "description": "Max PHIs in BB to duplicate for jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-phi-threshold",
+   "kind": "int",
+   "default": "76",
+   "value": 304,
+   "description": "Max PHIs in BB to duplicate for jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-phi-threshold",
+   "kind": "int",
+   "default": "76",
+   "value": 1216,
+   "description": "Max PHIs in BB to duplicate for jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-threshold",
+   "kind": "int",
+   "default": "6",
+   "value": 1,
+   "description": "Max block size to duplicate for jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-threshold",
+   "kind": "int",
+   "default": "6",
+   "value": 24,
+   "description": "Max block size to duplicate for jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "jump-threading-threshold",
+   "kind": "int",
+   "default": "6",
+   "value": 96,
+   "description": "Max block size to duplicate for jump threading",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-branch-fold-common-dest-vector-multiplier",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "Multiplier to apply to threshold when determining whether or not to fold branch to common destination when vector operations are present",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-branch-fold-common-dest-vector-multiplier",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "Multiplier to apply to threshold when determining whether or not to fold branch to common destination when vector operations are present",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-branch-fold-common-dest-vector-multiplier",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "Multiplier to apply to threshold when determining whether or not to fold branch to common destination when vector operations are present",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-branch-fold-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "Maximum cost of combining conditions when folding branches",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-branch-fold-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "Maximum cost of combining conditions when folding branches",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-branch-fold-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "Maximum cost of combining conditions when folding branches",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-hoist-common",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Hoist common instructions up to the parent block",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-hoist-common-skip-limit",
+   "kind": "int",
+   "default": "20",
+   "value": 5,
+   "description": "Allow reordering across at most this many instructions when hoisting",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-hoist-common-skip-limit",
+   "kind": "int",
+   "default": "20",
+   "value": 80,
+   "description": "Allow reordering across at most this many instructions when hoisting",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-hoist-common-skip-limit",
+   "kind": "int",
+   "default": "20",
+   "value": 320,
+   "description": "Allow reordering across at most this many instructions when hoisting",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-hoist-cond-stores",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Hoist conditional stores if an unconditional store precedes",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-max-small-block-size",
+   "kind": "int",
+   "default": "10",
+   "value": 2,
+   "description": "Max size of a block which is still considered small enough to thread through",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-max-small-block-size",
+   "kind": "int",
+   "default": "10",
+   "value": 40,
+   "description": "Max size of a block which is still considered small enough to thread through",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-max-small-block-size",
+   "kind": "int",
+   "default": "10",
+   "value": 160,
+   "description": "Max size of a block which is still considered small enough to thread through",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-merge-compatible-invokes",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Allow SimplifyCFG to merge invokes together when appropriate",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-merge-cond-stores",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Hoist conditional stores even if an unconditional store does not precede - hoist multiple conditional stores into a single predicated store",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-merge-cond-stores-aggressively",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "When merging conditional stores, do so even if the resultant basic blocks are unlikely to be if-converted as a result",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-require-and-preserve-domtree",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Temorary development switch used to gradually uplift SimplifyCFG into preserving DomTree,",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "simplifycfg-sink-common",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Sink common instructions down to the end block",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "sroa-skip-mem2reg",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "opt",
+   "option": "sroa-strict-inbounds",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "",
+   "outcome": "not screened (time budget)",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "disable-nvptx-load-store-vectorizer",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Disable load/store vectorizer",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "nvptx-sched4reg",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "NVPTX Specific: schedule for register pressue",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "enable-misched",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable the machine instruction scheduling pass.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "enable-post-misched",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable the post-ra machine instruction scheduling pass.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched",
+   "kind": "enum",
+   "default": "default",
+   "value": "converge",
+   "description": "Machine instruction scheduler to use",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched",
+   "kind": "enum",
+   "default": "default",
+   "value": "ilpmax",
+   "description": "Machine instruction scheduler to use",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched",
+   "kind": "enum",
+   "default": "default",
+   "value": "ilpmin",
+   "description": "Machine instruction scheduler to use",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-bottomup",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Force bottom-up list scheduling",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-cluster",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable memop clustering.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-cyclicpath",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable cyclic critical path analysis.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-dcpl",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Print critical path length to stdout",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-fusion",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable scheduling for macro fusion.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-limit",
+   "kind": "int",
+   "default": "256",
+   "value": 64,
+   "description": "Limit ready list to N instructions",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-limit",
+   "kind": "int",
+   "default": "256",
+   "value": 1024,
+   "description": "Limit ready list to N instructions",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-limit",
+   "kind": "int",
+   "default": "256",
+   "value": 4096,
+   "description": "Limit ready list to N instructions",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-postra",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Run MachineScheduler post regalloc (independent of preRA sched)",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-regpressure",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable register pressure scheduling.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-resource-cutoff",
+   "kind": "int",
+   "default": "10",
+   "value": 2,
+   "description": "Number of intervals to track",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-resource-cutoff",
+   "kind": "int",
+   "default": "10",
+   "value": 40,
+   "description": "Number of intervals to track",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-resource-cutoff",
+   "kind": "int",
+   "default": "10",
+   "value": 160,
+   "description": "Number of intervals to track",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "misched-topdown",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Force top-down list scheduling",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "early-ifcvt-limit",
+   "kind": "int",
+   "default": "30",
+   "value": 7,
+   "description": "Maximum number of instructions per speculated block.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "early-ifcvt-limit",
+   "kind": "int",
+   "default": "30",
+   "value": 120,
+   "description": "Maximum number of instructions per speculated block.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "early-ifcvt-limit",
+   "kind": "int",
+   "default": "30",
+   "value": 480,
+   "description": "Maximum number of instructions per speculated block.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "enable-tail-merge",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-bfi",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Use block frequency info to find successors to sink",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-cycle-limit",
+   "kind": "int",
+   "default": "50",
+   "value": 12,
+   "description": "The maximum number of instructions considered for cycle sinking.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-cycle-limit",
+   "kind": "int",
+   "default": "50",
+   "value": 200,
+   "description": "The maximum number of instructions considered for cycle sinking.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-cycle-limit",
+   "kind": "int",
+   "default": "50",
+   "value": 800,
+   "description": "The maximum number of instructions considered for cycle sinking.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-load-blocks-threshold",
+   "kind": "int",
+   "default": "20",
+   "value": 5,
+   "description": "Do not try to find alias store for a load if the block number in the straight line is higher than this threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-load-blocks-threshold",
+   "kind": "int",
+   "default": "20",
+   "value": 80,
+   "description": "Do not try to find alias store for a load if the block number in the straight line is higher than this threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-load-blocks-threshold",
+   "kind": "int",
+   "default": "20",
+   "value": 320,
+   "description": "Do not try to find alias store for a load if the block number in the straight line is higher than this threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-load-instrs-threshold",
+   "kind": "int",
+   "default": "2000",
+   "value": 500,
+   "description": "Do not try to find alias store for a load if there is a in-path block whose instruction number is higher than this threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-load-instrs-threshold",
+   "kind": "int",
+   "default": "2000",
+   "value": 8000,
+   "description": "Do not try to find alias store for a load if there is a in-path block whose instruction number is higher than this threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-load-instrs-threshold",
+   "kind": "int",
+   "default": "2000",
+   "value": 32000,
+   "description": "Do not try to find alias store for a load if there is a in-path block whose instruction number is higher than this threshold.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "machine-sink-split",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Split critical edges during machine sinking",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-indirect-size",
+   "kind": "int",
+   "default": "20",
+   "value": 5,
+   "description": "Maximum instructions to consider tail duplicating blocks that end with indirect branches.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-indirect-size",
+   "kind": "int",
+   "default": "20",
+   "value": 80,
+   "description": "Maximum instructions to consider tail duplicating blocks that end with indirect branches.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-indirect-size",
+   "kind": "int",
+   "default": "20",
+   "value": 320,
+   "description": "Maximum instructions to consider tail duplicating blocks that end with indirect branches.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Perform tail duplication during placement. Creates more fallthrough opportunites in outline branches.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-aggressive-threshold",
+   "kind": "int",
+   "default": "4",
+   "value": 1,
+   "description": "Instruction cutoff for aggressive tail duplication during layout. Used at -O3. Tail merging during layout is forced to have a threshold that won't conflict.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-aggressive-threshold",
+   "kind": "int",
+   "default": "4",
+   "value": 16,
+   "description": "Instruction cutoff for aggressive tail duplication during layout. Used at -O3. Tail merging during layout is forced to have a threshold that won't conflict.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-aggressive-threshold",
+   "kind": "int",
+   "default": "4",
+   "value": 64,
+   "description": "Instruction cutoff for aggressive tail duplication during layout. Used at -O3. Tail merging during layout is forced to have a threshold that won't conflict.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-penalty",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "Cost penalty for blocks that can avoid breaking CFG by copying. Copying can increase fallthrough, but it also increases icache pressure. This parameter controls the penalty to account for that. Percent as integer.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-penalty",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "Cost penalty for blocks that can avoid breaking CFG by copying. Copying can increase fallthrough, but it also increases icache pressure. This parameter controls the penalty to account for that. Percent as integer.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-penalty",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "Cost penalty for blocks that can avoid breaking CFG by copying. Copying can increase fallthrough, but it also increases icache pressure. This parameter controls the penalty to account for that. Percent as integer.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "Instruction cutoff for tail duplication during layout. Tail merging during layout is forced to have a threshold that won't conflict.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "Instruction cutoff for tail duplication during layout. Tail merging during layout is forced to have a threshold that won't conflict.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-placement-threshold",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "Instruction cutoff for tail duplication during layout. Tail merging during layout is forced to have a threshold that won't conflict.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-size",
+   "kind": "int",
+   "default": "2",
+   "value": 1,
+   "description": "Maximum instructions to consider tail duplicating",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-size",
+   "kind": "int",
+   "default": "2",
+   "value": 8,
+   "description": "Maximum instructions to consider tail duplicating",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-dup-size",
+   "kind": "int",
+   "default": "2",
+   "value": 32,
+   "description": "Maximum instructions to consider tail duplicating",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-merge-size",
+   "kind": "int",
+   "default": "3",
+   "value": 1,
+   "description": "Min number of instructions to consider tail merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-merge-size",
+   "kind": "int",
+   "default": "3",
+   "value": 12,
+   "description": "Min number of instructions to consider tail merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-merge-size",
+   "kind": "int",
+   "default": "3",
+   "value": 48,
+   "description": "Min number of instructions to consider tail merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-merge-threshold",
+   "kind": "int",
+   "default": "150",
+   "value": 37,
+   "description": "Max number of predecessors to consider tail merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-merge-threshold",
+   "kind": "int",
+   "default": "150",
+   "value": 600,
+   "description": "Max number of predecessors to consider tail merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "tail-merge-threshold",
+   "kind": "int",
+   "default": "150",
+   "value": 2400,
+   "description": "Max number of predecessors to consider tail merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "disable-lsr",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Disable Loop Strength Reduction Pass",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-complexity-limit",
+   "kind": "int",
+   "default": "65535",
+   "value": 16383,
+   "description": "LSR search space complexity limit",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-complexity-limit",
+   "kind": "int",
+   "default": "65535",
+   "value": 262140,
+   "description": "LSR search space complexity limit",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-complexity-limit",
+   "kind": "int",
+   "default": "65535",
+   "value": 1048560,
+   "description": "LSR search space complexity limit",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-drop-solution",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Attempt to drop solution if it is less profitable",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-exp-narrow",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Narrow LSR complex solution using expectation of registers number",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-insns-cost",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Add instruction count to a LSR cost model",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-preferred-addressing-mode",
+   "kind": "enum",
+   "default": "none",
+   "value": "preindexed",
+   "description": "A flag that overrides the target's preferred addressing mode.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-preferred-addressing-mode",
+   "kind": "enum",
+   "default": "none",
+   "value": "postindexed",
+   "description": "A flag that overrides the target's preferred addressing mode.",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-setupcost-depth-limit",
+   "kind": "int",
+   "default": "7",
+   "value": 1,
+   "description": "The limit on recursion depth for LSRs setup cost",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-setupcost-depth-limit",
+   "kind": "int",
+   "default": "7",
+   "value": 28,
+   "description": "The limit on recursion depth for LSRs setup cost",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-setupcost-depth-limit",
+   "kind": "int",
+   "default": "7",
+   "value": 112,
+   "description": "The limit on recursion depth for LSRs setup cost",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "lsr-term-fold",
+   "kind": "bool",
+   "default": "0",
+   "value": true,
+   "description": "Attempt to replace primary IV with other IV.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "enable-subreg-liveness",
+   "kind": "bool",
+   "default": "1",
+   "value": false,
+   "description": "Enable subregister liveness tracking.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc",
+   "kind": "enum",
+   "default": "default",
+   "value": "pbqp",
+   "description": "Register allocator to use",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc",
+   "kind": "enum",
+   "default": "default",
+   "value": "greedy",
+   "description": "Register allocator to use",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc",
+   "kind": "enum",
+   "default": "default",
+   "value": "fast",
+   "description": "Register allocator to use",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-enable-advisor",
+   "kind": "enum",
+   "default": "default",
+   "value": "release",
+   "description": "Enable regalloc advisor mode",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-enable-advisor",
+   "kind": "enum",
+   "default": "default",
+   "value": "development",
+   "description": "Enable regalloc advisor mode",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-enable-priority-advisor",
+   "kind": "enum",
+   "default": "default",
+   "value": "release",
+   "description": "Enable regalloc advisor mode",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-enable-priority-advisor",
+   "kind": "enum",
+   "default": "default",
+   "value": "development",
+   "description": "Enable regalloc advisor mode",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-eviction-max-interference-cutoff",
+   "kind": "int",
+   "default": "10",
+   "value": 2,
+   "description": "Number of interferences after which we declare an interference unevictable and bail out. This is a compilation cost-saving consideration. To disable, pass a very large number.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-eviction-max-interference-cutoff",
+   "kind": "int",
+   "default": "10",
+   "value": 40,
+   "description": "Number of interferences after which we declare an interference unevictable and bail out. This is a compilation cost-saving consideration. To disable, pass a very large number.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "llc",
+   "option": "regalloc-eviction-max-interference-cutoff",
+   "kind": "int",
+   "default": "10",
+   "value": 160,
+   "description": "Number of interferences after which we declare an interference unevictable and bail out. This is a compilation cost-saving consideration. To disable, pass a very large number.",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "register-usage-level",
+   "kind": "int",
+   "default": 5,
+   "value": 0,
+   "description": "aggressiveness of optimizations that affect register usage",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "register-usage-level",
+   "kind": "int",
+   "default": 5,
+   "value": 10,
+   "description": "aggressiveness of optimizations that affect register usage",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "def-load-cache",
+   "kind": "enum",
+   "default": "ca",
+   "value": "cg",
+   "description": "default cache modifier on global/generic loads",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "def-load-cache",
+   "kind": "enum",
+   "default": "ca",
+   "value": "cs",
+   "description": "default cache modifier on global/generic loads",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "def-store-cache",
+   "kind": "enum",
+   "default": "wb",
+   "value": "cg",
+   "description": "default cache modifier on global/generic stores",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "def-store-cache",
+   "kind": "enum",
+   "default": "wb",
+   "value": "cs",
+   "description": "default cache modifier on global/generic stores",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "extensible-whole-program",
+   "kind": "flag",
+   "default": false,
+   "value": true,
+   "description": "extensible whole program mode",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "dont-merge-basicblocks",
+   "kind": "flag",
+   "default": false,
+   "value": true,
+   "description": "prevent basic-block merging",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "disable-optimizer-constants",
+   "kind": "flag",
+   "default": false,
+   "value": true,
+   "description": "disable use of the optimizer constant bank",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "maxrregcount",
+   "kind": "int",
+   "default": "none",
+   "value": 128,
+   "description": "register cap per thread (default: no cap, up to 255); fewer registers allow more threads per SM but can add spills",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "maxrregcount",
+   "kind": "int",
+   "default": "none",
+   "value": 168,
+   "description": "register cap per thread (default: no cap, up to 255); fewer registers allow more threads per SM but can add spills",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "maxrregcount",
+   "kind": "int",
+   "default": "none",
+   "value": 200,
+   "description": "register cap per thread (default: no cap, up to 255); fewer registers allow more threads per SM but can add spills",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "maxrregcount",
+   "kind": "int",
+   "default": "none",
+   "value": 232,
+   "description": "register cap per thread (default: no cap, up to 255); fewer registers allow more threads per SM but can add spills",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "force-load-cache",
+   "kind": "enum",
+   "default": "none",
+   "value": "cg",
+   "description": "cache modifier forced on all global/generic loads (also those with an explicit modifier)",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "force-load-cache",
+   "kind": "enum",
+   "default": "none",
+   "value": "cs",
+   "description": "cache modifier forced on all global/generic loads (also those with an explicit modifier)",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "force-store-cache",
+   "kind": "enum",
+   "default": "none",
+   "value": "cg",
+   "description": "cache modifier forced on all global/generic stores (also those with an explicit modifier)",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "force-store-cache",
+   "kind": "enum",
+   "default": "none",
+   "value": "cs",
+   "description": "cache modifier forced on all global/generic stores (also those with an explicit modifier)",
+   "outcome": "changes binary",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "allow-expensive-optimizations",
+   "kind": "bool",
+   "default": true,
+   "value": false,
+   "description": "expensive optimizations (default on at -O2 and above)",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "position-independent-code",
+   "kind": "bool",
+   "default": false,
+   "value": true,
+   "description": "generate position-independent code",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "return-at-end",
+   "kind": "flag",
+   "default": false,
+   "value": true,
+   "description": "keep the final return instruction (normally optimized away)",
+   "outcome": "no effect",
+   "error": ""
+  },
+  {
+   "stage": "ptxas",
+   "option": "preserve-relocs",
+   "kind": "flag",
+   "default": false,
+   "value": true,
+   "description": "keep relocatable references for variables",
+   "outcome": "changes binary",
+   "error": ""
+  }
+ ]
+}

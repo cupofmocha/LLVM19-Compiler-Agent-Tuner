@@ -1,0 +1,111 @@
+# fa-option-agent 配置：发现 → 筛选 → 排序 → 搜索。
+# 编译流水线、评测器与推荐门限沿用 base_project（autotuner 的项目文件）；本文件只决定搜索哪些选项。
+base_project: autotuner/project-fa.yaml
+default_file: flash_fwd_hdim64_fp16_sm80.cu
+
+# 每个阶段：include 正则按优先级排列（先匹配者优先）。实际测试多少由 screening.minutes 的时间预算决定；
+# max_options 是可选的硬上限（不设 = 不限制）。
+stages:
+  opt:
+    include:
+      - '^inline(hint)?-threshold$'
+      - '^inline-'
+      # 向量化（SLP）排在第三：fwd64、fwd128、bwd64 的推荐都用到 --slp-min-reg-size 或 --slp-threshold，
+      # 原先排在第六（第 131–145 个取值），时间预算较短或并行筛选时到达不了
+      - '^(vectorize-|slp-|force-vector|extra-vectorizer)'
+      - '^(unroll-|pragma-unroll-)'
+      - '^enable-(loop-distribute|loop-flatten|loopinterchange|unroll-and-jam|gvn-hoist|gvn-sink|dfa-jump-thread|loop-versioning-licm)'
+      - '^licm-'
+      - '^(gvn-|instcombine-|simplifycfg-|jump-threading-|memcpyopt-|sroa-)'
+    # max_options: 40
+  llc:
+    tool_args: ['-march=nvptx64', '-mcpu=sm_86']
+    include:
+      - '^(disable-)?nvptx-'       # 也包括关闭 NVPTX 优化的选项，如 --disable-nvptx-load-store-vectorizer
+      - '^(misched|enable-misched|enable-post-misched|misched-)'
+      - '^(tail-dup|enable-tail-merge|tail-merge|machine-sink|early-ifcvt)'
+      - '^(lsr-|disable-lsr)'
+      - '^(regalloc|enable-subreg-liveness)'
+      # NVPTX 不在 LLVM 中分配寄存器（ptxas 分配并决定溢出）；LLVM 能影响的是 PTX 中的指令顺序：
+      # SelectionDAG 调度器（list-burr = 自底向上减少寄存器压力）及其启发式
+      - '^(pre-RA-sched|disable-sched-)'
+    # max_options: 20
+  ptxas:
+    # ptxas 没有 --print-all-options：`ptxas --help` 列出全部 40 个选项，但多数没有默认值或可选值，
+    # 因此候选手工列出。未列入的：改变数值语义（--fmad、--optimize-float-atomics）、改变语义或对 sm_86
+    # 无效（--legacy-bar-warp-wide-behavior、--device-function-maxrregcount 只用于分离编译）、
+    # 已固定在基础命令中（--opt-level）、调试/警告/输入输出类选项。
+    source: list
+    options:
+      - {option: register-usage-level, kind: int, default: 5, values: [0, 10],
+         description: aggressiveness of optimizations that affect register usage}
+      - {option: def-load-cache, kind: enum, default: ca, values: [cg, cs],
+         description: default cache modifier on global/generic loads}
+      - {option: def-store-cache, kind: enum, default: wb, values: [cg, cs],
+         description: default cache modifier on global/generic stores}
+      - {option: extensible-whole-program, kind: flag, default: false, values: [true],
+         description: extensible whole program mode}
+      - {option: dont-merge-basicblocks, kind: flag, default: false, values: [true],
+         description: prevent basic-block merging}
+      - {option: disable-optimizer-constants, kind: flag, default: false, values: [true],
+         description: disable use of the optimizer constant bank}
+      - {option: maxrregcount, kind: int, default: none, values: [128, 168, 200, 232],
+         description: "register cap per thread (default: no cap, up to 255); fewer registers allow more threads per SM but can add spills"}
+      - {option: force-load-cache, kind: enum, default: none, values: [cg, cs],
+         description: cache modifier forced on all global/generic loads (also those with an explicit modifier)}
+      - {option: force-store-cache, kind: enum, default: none, values: [cg, cs],
+         description: cache modifier forced on all global/generic stores (also those with an explicit modifier)}
+      - {option: allow-expensive-optimizations, kind: bool, default: true, values: [false],
+         description: expensive optimizations (default on at -O2 and above)}
+      - {option: position-independent-code, kind: bool, default: false, values: [true],
+         description: generate position-independent code}
+      - {option: return-at-end, kind: flag, default: false, values: [true],
+         description: keep the final return instruction (normally optimized away)}
+      - {option: preserve-relocs, kind: flag, default: false, values: [true],
+         description: keep relocatable references for variables}
+
+# 对所有阶段生效的排除规则（选项名正则）。
+exclude:
+  # 其他 GPU/CPU 目标
+  - '^(amdgpu|r600|gcn|si-|hexagon|hvx|arm|aarch64|thumb|x86|ppc|riscv|mips|sparc|systemz|wasm|ve-|lanai|msp430|avr|bpf|xcore|loongarch|csky|m68k|polly|spirv|dx-)'
+  # 调试、打印、诊断、插桩
+  - '(print|debug|dump|view|verify|verbose|stats|statistic|trace|remark|bisect|graph|dot-|-dot|filter|only|stress|crash|abort|seed|profile|pgo|instrprof|coverage|sanitiz|asan|msan|tsan|memprof|summary|import|lto|cache|time)'
+  # 改变数值语义、ABI 或目标特性的选项（只调性能，不改结果）
+  - '(fast|fma|approx|prec|denorm|ftz|flush|reassoc|nan|unsafe|fp-|float|f16|short-ptr|abi|mattr|mcpu|march|emit-init-fini|lower-global-ctor|force-min-byval|structured-cfg)'
+
+values:
+  numeric_factors: [0.25, 4, 16]   # 数值选项：默认值的 1/4、4 倍与 16 倍
+  zero_default_values: [1, 16]     # 默认为 0 时
+  max_numeric_default: 1000000     # 更大的默认值通常表示“不限制”，跳过
+  max_enum_values: 4
+  # 其他目标；需要模型的 ML 模式；对 GPU 没有意义的调度器（VLIW、线性化、快速）
+  exclude_enum_values: '^(si|gcn.*|.*amdgpu.*|ml|.*-ml|vliw-td|linearize|fast)$'
+  # 额外的倍数：12 个推荐中 11 个用到了内联阈值的最大取值（16 倍），最优值可能在更大的范围
+  extra_factors:
+    inline-threshold: [64, 256]
+    inlinehint-threshold: [64, 256]
+
+screening:                         # 只编译：选项是否改变最终 cubin
+  # 时间预算（分钟，可用 --screen-minutes 覆盖）：先测 llc、ptxas（复用缓存的 opt 输出，很便宜），
+  # 再按 include 的优先级测 opt；预计在预算内完成不了的编译不再启动，这些候选记为“未筛选”。
+  minutes: 30
+  # 每次编译测试的候选数。1 = 逐个测试（准确）。>1 = 分组测试（编译更少），但同组选项可能相互抵消：
+  # fwd64 实测中 --inlinehint-threshold=5200 与同组的其他内联选项抵消，被误判为“无效果”。
+  batch: 1
+  workers: 8                       # 并行编译数
+  load_factor: 1.25                # 8 路并行编译时单次编译变慢的倍数（实测 1.19–1.28；之后用实测耗时）
+  parallel_max_factor: 3           # 并行模式（--parallel）：筛选的墙钟时间上限 = 预算 x 3（实测竞争使编译慢约 2 倍）
+  compile_timeout: 300             # 单个编译命令的超时下限（秒）
+  timeout_factor: 3                # 超时至少为基线最慢阶段耗时的 3 倍（bwd 的 opt 约 250 s → 750 s）
+
+ranking:                           # GPU：逐个测量改变了二进制的候选
+  workers: 4
+  # 第 2 轮：把这些选项的每个取值叠加在第 1 轮最好的 flag 上测量（发现只在组合中起作用的选项）
+  context: true
+  top_options: 8                   # 进入搜索的选项数
+  min_speedup: 0.99                # 单独使用时至少不明显变慢
+
+search:                            # tuning-agent：TPE + 细化 + 精简 + 确认（门限同 base_project）
+  trials: 12
+  minutes: 30
+  workers: 4

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "file": "flash_fwd_hdim128_bf16_sm80",
+  "family": "fwd",
+  "head_dim": 128,
+  "dtype": "bf16",
+  "workload_profile": "extended",
+  "rounds": 21,
+  "launches_per_graph": 20,
+  "tolerance_rule": "max|x - fp32_ref| <= 2 * max|same_precision_pytorch - fp32_ref| + atol (1e-5; backward gradients with x3 inputs: 1e-3); LSE atol=rtol=2e-3",
+  "timing_method": "CUDA events around a CUDA graph of repeated FA API calls; paired, alternating order",
+  "artifacts": {
+    "candidate": {
+      "path": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/llvm18_kernel_results/experiments/probe/fastmath.cubin",
+      "sha256": "b4e6ec87007f4ebbc5607308bc5f8e6670d1a458ed5f4563ede180f201fac99b"
+    },
+    "baseline": {
+      "path": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/flash_fwd_hdim128_bf16_sm80/nvcc.cubin",
+      "sha256": "5f56c49d5861d3e9ac29dfe2c6fb6eb08547427023c7a023122f90c8ce57d8e8"
+    }
+  },
+  "build_seconds": 2.163059231999796,
+  "extensions": {
+    "fa_cand": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/flash_fwd_hdim128_bf16_sm80/ext/b4e6ec87007f4ebb/fa_cand.so",
+    "fa_base": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/flash_fwd_hdim128_bf16_sm80/ext/5f56c49d5861d3e9/fa_base.so"
+  },
+  "torch": "2.1.2+cu121",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "gpu_before": "index, name, driver_version, temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], utilization.gpu [%]\n0, NVIDIA GeForce RTX 3090, 575.64.03, 45, 240 MHz, 810 MHz, 36.24 W, 0 %\n1, NVIDIA GeForce RTX 2080 Ti, 575.64.03, 34, 300 MHz, 405 MHz, 20.85 W, 0 %",
+  "status": "failed",
+  "error": "candidate: standard calls: shape=[1, 193, 127, 2, 128] causal=True seed=0 scale=1.0 options={}: out: max error nan exceeds 2.888e-02 (2x same-precision PyTorch + 1e-05)",
+  "error_type": "AssertionError",
+  "gpu_after": "index, name, driver_version, temperature.gpu, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], utilization.gpu [%]\n0, NVIDIA GeForce RTX 3090, 575.64.03, 48, 1860 MHz, 9501 MHz, 67.85 W, 7 %\n1, NVIDIA GeForce RTX 2080 Ti, 575.64.03, 34, 300 MHz, 405 MHz, 15.69 W, 0 %",
+  "worker_stderr": "STAGE:2026-10-26 18:58:07 6993:6993 ActivityProfilerController.cpp:312] Completed Stage: Warm Up\nSTAGE:2026-10-26 18:58:07 6993:6993 ActivityProfilerController.cpp:318] Completed Stage: Collection\nSTAGE:2026-10-26 18:58:07 6993:6993 ActivityProfilerController.cpp:322] Completed Stage: Post Processing\n",
+  "evaluation_wall_seconds": 4.23712062200002
+}

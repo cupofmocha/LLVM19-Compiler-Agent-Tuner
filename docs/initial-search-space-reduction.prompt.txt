@@ -1,0 +1,29 @@
+Use case: infographic-diagram.
+Asset type: a simple PNG documentation diagram for the fa-option-agent software project.
+Primary request: Explain the INITIAL compiler-option search-space reduction in a clear, compact visual. Do not make it complex.
+Style: clean technical documentation infographic, white background, flat rounded rectangles, ample whitespace, navy sans-serif text with blue/teal accents and small numbered circles. Landscape approximately 1536x1024. Large legible text. No decorative mascots, no code screenshots, no complicated tables.
+Composition: a title at top, four equal-width cards connected left-to-right by arrows; one simple output bar and two concise footnotes below. Each card has a bold heading, two short lines of explanatory text, and a numeric badge at its bottom. The counts are a historical example, not universal limits.
+Exact text:
+Title: "How the initial search space gets smaller"
+Subtitle: "fa-option-agent · example: FP16 fwd64 on RTX 3090"
+Card 1 heading: "1  Filter options"
+Card 1 body: "Keep relevant optimization families"
+"Exclude other targets, debug, numerics and ABI changes"
+Card 1 badge: "40 opt + 20 llc + 6 ptxas options"
+Card 2 heading: "2  Sample values"
+Card 2 body: "Booleans: flip the default"
+"Numbers: ¼×, 4×, 16×; enums: a few choices"
+Card 2 badge: "132 candidate values"
+Card 3 heading: "3  Compile screen"
+Card 3 body: "Test one candidate at a time"
+"Keep binary changes; reject failed builds"
+Card 3 badge: "16 binary-changing candidates"
+Card 4 heading: "4  GPU rank"
+Card 4 body: "Validate correctness and measure speed"
+"Keep ≥0.99×; select up to 8 options"
+Card 4 badge: "7 selected options"
+Output bar heading: "Ready for combination search"
+Output bar body: "Use ALL safe candidate values of the selected options."
+Footnote 1: "Same CUBIN → skip GPU timing. Grouped flags can hide each other's effects."
+Footnote 2: "Options that help only together may be missed during initial screening."
+Constraints: exact numbers and logical arrow order. Keep all lettering sharp, all text inside its cards with sensible line breaks. The arrow flow must be immediately apparent. No other text. No claim that the initial ranking proves global optimality. English labels.

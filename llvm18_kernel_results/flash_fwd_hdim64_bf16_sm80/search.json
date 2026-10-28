@@ -1,0 +1,15 @@
+{
+ "status": "validated",
+ "speedup": 1.3853350635887387,
+ "flags": {
+  "opt": [
+   "--inlinehint-threshold=5200",
+   "--inline-instr-cost=1",
+   "--vectorize-slp=false",
+   "--pragma-unroll-threshold=65536"
+  ],
+  "llc": [],
+  "ptxas": []
+ },
+ "report": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/llvm18_kernel_results/flash_fwd_hdim64_bf16_sm80/search/reports/flash_fwd_hdim64_bf16_sm80/9ad60d0b9af4/RECOMMENDATION.md"
+}

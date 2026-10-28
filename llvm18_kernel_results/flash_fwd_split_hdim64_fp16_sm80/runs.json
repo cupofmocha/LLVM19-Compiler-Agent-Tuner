@@ -1,0 +1,11 @@
+[
+ {
+  "start": "2026-10-19T18:10:48",
+  "end": null,
+  "note": "backfilled: first run, from kernel_results/logs"
+ },
+ {
+  "start": "2026-10-26T11:02:30",
+  "end": "2026-10-26T11:06:14"
+ }
+]

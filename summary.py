@@ -1,0 +1,307 @@
+"""汇总表：LLVM19_kernel_results/kernel_optimization.xlsx，每个已完成搜索的内核文件与设置一行：
+普通运行（LLVM19_kernel_results/<kernel>/，设置 agent-tuned）与实验（LLVM19_kernel_results/results/<实验>/<kernel>/，
+设置 = 实验名）。
+
+读取已保存的结果（各内核的 search.json、推荐记录与 timings.json），不编译。
+例外：普通 PyTorch fp16 误差（参照）需要在 GPU 上重现最差的验证用例；每个内核只算一次，
+缓存在 LLVM19_kernel_results/<kernel>/accuracy_context.json。
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+from pathlib import Path
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.comments import Comment
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
+
+from agent.report import chosen_runs, heldout_geomean, search_shapes
+from agent.spec import Project
+from toolchain import VERSION as LLVM_VERSION
+
+FONT = "Arial"
+MAIN_SETUP = "agent-tuned"  # 普通运行（./batch.sh、./optagent run，默认设置 discovery.yaml）的设置名
+# Result 列的可选值（下拉列表）；前两个是有结果的内核，后两个是还没有结果的内核
+RESULTS_FINISHED = ("use suggested", "keep baseline")
+RESULTS_PENDING = ("not run yet", "started (not finished)")
+FAMILY = {"fwd": "forward", "fwd_split": "forward (split-KV)", "bwd": "backward"}
+# (表头, 字段, 列宽, 数字格式)；字段 None = 运行时间变化（公式）
+COLUMNS = [
+    ("Kernel file", "kernel", 36, None),
+    ("Setup", "setup", 20, None),
+    ("Direction", "family", 18, None),
+    ("Result", "result", 16, None),
+    ("Suggested best configuration (flags added to each compiler)", "flags", 46, None),
+    ("Speedup vs baseline (all confirmation shapes)", "speedup", 15, '0.000"x"'),
+    ("Speedup on unseen shapes", "unseen", 13, '0.000"x"'),
+    ("Runtime change", None, 11, "0.0%"),
+    ("nvcc vs LLVM -O3 baseline", "nvcc_vs_base", 13, '0.000"x"'),
+    ("Tuned LLVM vs nvcc", "tuned_vs_nvcc", 13, '0.000"x"'),
+    ("Tuned LLVM vs nvcc, unseen shapes", "tuned_vs_nvcc_unseen", 13, '0.000"x"'),
+    ("", "spacer", 3, None),                       # 空列：把速度比较与编译时间分开
+    ("Compile time, baseline (s)", "compile_base", 13, "0.0"),
+    ("Compile time, suggested (s)", "compile_new", 13, "0.0"),
+    ("Compile time, nvcc (s)", "compile_nvcc", 12, "0.0"),
+    ("Kernel error, baseline", "err_base", 13, "0.00E+00"),
+    ("Kernel error, suggested", "err_new", 13, "0.00E+00"),
+    ("Kernel error, nvcc", "err_nvcc", 13, "0.00E+00"),
+    ("Plain PyTorch error, same precision (same case)", "err_pt", 15, "0.00E+00"),
+    ("Accuracy", "accuracy", 30, None),
+    ("Agent run time, last run (min)", "minutes", 12, "0.0"),
+    ("Generated result", "generated", 14, None),   # 隐藏：生成时的 Result，用来识别用户手动改过的值
+]
+
+
+def kernel_row(folder, kernel, setup=MAIN_SETUP):
+    """一个内核文件在一种设置下的汇总值；没有搜索结果时返回 None。"""
+    srch = json.loads((folder / "search.json").read_text()) if (folder / "search.json").exists() else None
+    if not srch or srch.get("status") == "skipped" or not srch.get("report"):
+        return None
+    rec = json.loads((Path(srch["report"]).parent / "recommendation.json").read_text())
+    ev = rec["evidence"]
+    chosen = ev.get("chosen")
+    flags = "\n".join(f"{stage}: {' '.join(f)}" for stage, f in (rec.get("flags") or {}).items() if f)
+    runs = json.loads((folder / "runs.json").read_text()) if (folder / "runs.json").exists() else []
+    # 排序用的时间：普通运行 = 首次运行；实验 = 实验本身的运行（最后一条，之前的记录是复制来的历史）
+    first = (runs[0 if setup == MAIN_SETUP else -1]["start"] if runs else
+             time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime((folder / "discover.json").stat().st_mtime)))
+    row = {"kernel": kernel.stem, "setup": setup, "first": first, "family": FAMILY.get(kernel.family, kernel.family),
+           "result": RESULTS_FINISHED[0] if chosen else RESULTS_FINISHED[1],
+           "flags": flags or "none (compiler defaults)",
+           "compile_base": ev["baseline"]["compile_seconds"],
+           "compile_new": chosen["compile_seconds"] if chosen else ev["baseline"]["compile_seconds"],
+           "speedup": chosen["gate"]["geomean"] if chosen else None, "unseen": None,
+           "err_new": None, "err_base": None, "err_pt": None, "case": None, "accuracy": "-", "minutes": None,
+           "nvcc_vs_base": None, "tuned_vs_nvcc": None, "tuned_vs_nvcc_unseen": None, "compile_nvcc": None,
+           "err_nvcc": None}
+    runs = [r for r in chosen_runs(ev, rec) if "error" not in r] if chosen else []
+    if runs:
+        project = Project(folder / "search" / "project.yaml")
+        seen = search_shapes(project, ev)
+        held = [heldout_geomean(r, seen) for r in runs]
+        row["unseen"] = sum(held) / len(held) if None not in held else None
+        acc = runs[0].get("accuracy") or {}
+        cand, base = acc.get("candidate") or {}, acc.get("baseline") or {}
+        if cand and base:
+            row["err_new"], row["err_base"] = cand["max_output_error"], base["max_output_error"]
+            same = all(cand[k] == base[k] for k in cand if k in base)
+            growth = project.policy["max_error_growth"]
+            row["accuracy"] = (f"passed: {'identical to baseline' if same else f'within {growth:g}x of baseline'} "
+                               f"({acc.get('cases', '?')} validation cases)")
+        ctx = accuracy_context(folder, kernel, runs[0].get("report"), project.evaluator.get("python"))
+        if ctx:
+            row["err_pt"] = ctx["pytorch_error"]
+            b, sq, sk, h, d = ctx["shape"]
+            row["case"] = (f"Worst validation case: {ctx['tensor']}, B,Sq,Sk,H,D = {b},{sq},{sk},{h},{d}, "
+                           f"{'causal' if ctx['causal'] else 'non-causal'}, inputs x{ctx['input_scale']:g}. "
+                           f"Kernel error {ctx['kernel_error']:.2e}; plain PyTorch fp16 {ctx['pytorch_error']:.2e}; "
+                           f"allowed {ctx['limit']:.2e}; largest |value| {ctx['max_value']:.3g}.")
+    cmp = folder / "nvcc.json"  # 与 nvcc 的比较（nvcc 阶段）
+    if cmp.exists():
+        c = json.loads(cmp.read_text())
+        acc = (c["nvcc_vs_clang"].get("accuracy") or {}).get("candidate") or {}
+        row.update(nvcc_vs_base=c["nvcc_vs_clang"]["geomean"], tuned_vs_nvcc=c["tuned_vs_nvcc"]["geomean"],
+                   tuned_vs_nvcc_unseen=c["tuned_vs_nvcc"]["unseen"], compile_nvcc=c["compile_seconds"],
+                   err_nvcc=acc.get("max_output_error"))
+    timings = folder / "timings.json"
+    if timings.exists():
+        row["minutes"] = sum(json.loads(timings.read_text()).values()) / 60
+    return row
+
+
+def accuracy_context(folder, kernel, report, python):
+    """误差参照（见 accuracy_context.py）；结果按评测器 JSON 缓存，失败时返回 None。"""
+    if not report or not python:
+        return None
+    cache = folder / "accuracy_context.json"
+    if cache.exists():
+        data = json.loads(cache.read_text())
+        if data.get("source") == str(report) and "atol" in data:
+            return data
+    script = Path(__file__).resolve().parent / "accuracy_context.py"
+    proc = subprocess.run([python, str(script), kernel.stem, str(report)], capture_output=True, text=True)
+    if proc.returncode:
+        print(f"{kernel.stem}: plain PyTorch error not computed: {proc.stderr.strip().splitlines()[-1:]}")
+        return None
+    data = json.loads(proc.stdout.strip().splitlines()[-1])
+    cache.write_text(json.dumps(data, indent=1) + "\n")
+    return data
+
+
+def manual_results(path):
+    """上一版汇总表中用户手动改过的 Result {(内核文件, 设置): 值}：Result 与隐藏的 Generated result 不同的行。
+    文件不存在、无法读取或没有 Generated result 列（旧版本）时为空；没有 Setup 列（旧版本）时设置为 agent-tuned。"""
+    try:
+        ws = load_workbook(path, read_only=True)["Kernels"]
+        rows = ws.iter_rows(values_only=True)
+        header = list(next(rows))
+        k, r, g = header.index("Kernel file"), header.index("Result"), header.index("Generated result")
+        st = header.index("Setup") if "Setup" in header else None
+        return {(row[k], row[st] if st is not None else MAIN_SETUP): row[r]
+                for row in rows if row and row[k] and row[r] != row[g]}
+    except Exception:
+        return {}
+
+
+def pending_rows(results_dir, kernels, done):
+    """还没有结果的 FA2 内核文件（放在表的最后，灰色）：前向、split-KV、反向，按头维度与数据类型排序。"""
+    order = {"fwd": 0, "fwd_split": 1, "bwd": 2}
+    rows = []
+    for k in sorted(kernels, key=lambda k: (order.get(k.family, 3), k.head_dim, k.dtype != "fp16")):
+        if k.stem in done:
+            continue
+        started = (results_dir / k.stem / "discover.json").exists()
+        rows.append({"kernel": k.stem, "setup": "-", "family": FAMILY.get(k.family, k.family),
+                     "result": RESULTS_PENDING[1] if started else RESULTS_PENDING[0], "flags": "-",
+                     "generated": RESULTS_PENDING[1] if started else RESULTS_PENDING[0],
+                     "case": None, "pending": True, **{key: None for key in
+                     ("speedup", "unseen", "compile_base", "compile_new", "err_new", "err_base", "err_pt",
+                      "accuracy", "minutes", "nvcc_vs_base", "tuned_vs_nvcc", "tuned_vs_nvcc_unseen",
+                      "compile_nvcc", "err_nvcc")}})
+    return rows
+
+
+def write_summary(results_dir, parse_kernel, all_kernels=None):
+    sources = [(results_dir, MAIN_SETUP)]  # 普通运行，然后各实验（results/standard 是普通结果的备份，不重复列出）
+    experiments = results_dir / "results"
+    if experiments.is_dir():
+        sources += [(p, p.name) for p in sorted(experiments.iterdir()) if p.is_dir() and p.name != "standard"]
+    rows = []
+    for root, setup in sources:
+        for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+            try:
+                kernel = parse_kernel(folder.name)
+            except Exception:  # 不是内核文件目录
+                continue
+            row = kernel_row(folder, kernel, setup)
+            if row:
+                rows.append(row)
+    # 同一内核文件的各设置排在一起：内核文件按最早的运行排序，同一内核文件内按运行的先后顺序
+    earliest = {}
+    for r in rows:
+        earliest[r["kernel"]] = min(earliest.get(r["kernel"], r["first"]), r["first"])
+    rows.sort(key=lambda r: (earliest[r["kernel"]], r["kernel"], r["first"]))
+    manual = manual_results(results_dir / "kernel_optimization.xlsx")
+    for row in rows:  # 有结果的内核：保留用户在下拉列表中改过的结论（例如决定不采用：keep baseline）
+        row["generated"] = row["result"]
+        if manual.get((row["kernel"], row["setup"])) in RESULTS_FINISHED:
+            row["result"] = manual[(row["kernel"], row["setup"])]
+    finished = len({r["kernel"] for r in rows})
+    if all_kernels:
+        rows += pending_rows(results_dir, all_kernels(), {r["kernel"] for r in rows})
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Kernels"
+    thin = Side(style="thin", color="BFBFBF")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    for col, (title, key, width, _) in enumerate(COLUMNS, 1):
+        ws.column_dimensions[get_column_letter(col)].width = width
+        if key == "spacer":  # 空列：无表头、无边框
+            continue
+        cell = ws.cell(row=1, column=col, value=title)
+        cell.font = Font(name=FONT, bold=True)
+        cell.fill = PatternFill("solid", fgColor="D9E1F2")
+        cell.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center")
+        cell.border = border
+    ws.row_dimensions[1].height = 62
+    speedup = get_column_letter([key for _, key, _, _ in COLUMNS].index("speedup") + 1)
+    for i, row in enumerate(rows, 2):
+        for col, (_, key, _, fmt) in enumerate(COLUMNS, 1):
+            if key == "spacer":
+                continue
+            if key is None:  # 运行时间变化 = 1/加速比 - 1（公式，随加速比更新）
+                value = f'=IF(ISNUMBER({speedup}{i}),1/{speedup}{i}-1,"")'
+            else:
+                value = row[key] if row[key] is not None else "-"
+            cell = ws.cell(row=i, column=col, value=value)
+            cell.font = Font(name=FONT, bold=key in ("speedup", "tuned_vs_nvcc"),
+                             color="808080" if row.get("pending") else None)
+            cell.alignment = Alignment(wrap_text=True, vertical="top")
+            cell.border = border
+            if fmt:
+                cell.number_format = fmt
+            if key == "err_pt" and row["case"]:
+                cell.comment = Comment(row["case"], "optagent summary", width=320, height=110)
+        ws.row_dimensions[i].height = (15 if row.get("pending") else
+                                       15 * max(2, row["flags"].count("\n") + 2, len(row["flags"]) // 40 + 2))
+    ws.freeze_panes = "B2"
+    last = len(rows) + 1
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(COLUMNS) - 1)}{last}"  # 第一行：筛选（不含隐藏列）
+    ws.column_dimensions[get_column_letter(len(COLUMNS))].hidden = True
+    result_col = get_column_letter([key for _, key, _, _ in COLUMNS].index("result") + 1)
+    choice = DataValidation(type="list", formula1='"' + ",".join(RESULTS_FINISHED + RESULTS_PENDING) + '"',
+                            allow_blank=False, showDropDown=False)
+    choice.error, choice.errorTitle = "Pick a value from the list.", "Result"
+    ws.add_data_validation(choice)
+    choice.add(f"{result_col}2:{result_col}{last}")
+    ws.page_setup.orientation = "landscape"  # 打印：横向，所有列缩放到一页宽
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+
+    notes = wb.create_sheet("Notes")
+    lines = [
+        ("Generated", time.strftime("%Y-%m-%d %H:%M") + " by ./optagent summary, from saved results (no "
+         "compilation; the plain PyTorch error is computed once per kernel on the GPU)."),
+        ("Setup", f"{MAIN_SETUP}: a normal run (./batch.sh or ./optagent run) with the default settings "
+         "(discovery.yaml); results in LLVM19_kernel_results/<kernel>/. Other values are experiments, results in "
+         "LLVM19_kernel_results/results/<experiment>/<kernel>/, config LLVM19_kernel_results/<experiment>.yaml. "
+         "llvm19-agent-tuned: the default settings, run as an experiment. llvm19-nvccmath: nvcc --use_fast_math "
+         "numerics (clang -fgpu-flush-denormals-to-zero -fcuda-approx-transcendentals; approximate division and "
+         "square root, llc --nvptx-prec-divf32 / --nvptx-prec-sqrtf32, offered to the search) and a larger search "
+         "(32 TPE trials, 90 min, 4 finalists, top 10 options). Speedup vs baseline is against LLVM -O3 with the "
+         "same front-end flags as the setup. The LLVM 18.1.3 results are archived in llvm18_kernel_results/."),
+        ("Source per kernel", "<result folder>/search.json, the recommendation record next to "
+         "<result folder>/RECOMMENDATION.md, <result folder>/nvcc.json and <result folder>/timings.json."),
+        ("Hardware / toolchain", f"NVIDIA RTX 3090 (sm_86). LLVM {LLVM_VERSION} pipeline: clang (CUDA front end) → opt (LLVM "
+         "optimizer) → llc (LLVM NVPTX backend) → NVIDIA ptxas; 'Tuned LLVM' = this pipeline with the suggested flags "
+         "for opt, llc and ptxas. nvcc 12.0 uses NVIDIA's own front end/optimizer (cicc) and the same ptxas."),
+        ("Suggested best configuration", "Flags added to each compiler on top of the baseline commands "
+         "(opt -passes=default<O3>; llc -O3 -march=nvptx64 -mcpu=sm_86 -mattr=+ptx80; ptxas -arch=sm_86 -O3)."),
+        ("Compile time", "Full opt + llc + ptxas compile of the kernel file, without cache, in seconds."),
+        ("Speedup vs baseline", "Confirmed speedup: geometric mean over all confirmation shapes (causal and "
+         "non-causal), median of paired timing rounds, averaged over 2 fresh evaluator processes. >1 = faster."),
+        ("Speedup on unseen shapes", "The same, over only the confirmation shapes the search never measured."),
+        ("Runtime change", "Formula: 1 / speedup − 1 (negative = faster)."),
+        ("nvcc comparison", "nvcc 12.0 with FlashAttention's setup.py flags (-O3 -std=c++17 -U__CUDA_NO_HALF*… "
+         "--expt-relaxed-constexpr --expt-extended-lambda --use_fast_math), -arch=sm_86, the same -D macros as the "
+         "LLVM build; compiled only, not tuned. Measured with the same evaluator: direct paired timing on the "
+         "confirmation shapes with full validation, 2 fresh processes each. 'nvcc vs LLVM -O3 baseline' > 1 = nvcc "
+         "faster than the untuned LLVM pipeline; 'Tuned LLVM vs nvcc' > 1 = the tuned LLVM build is faster than nvcc."),
+        ("Kernel error", "Largest absolute difference from an FP32 reference over all validation cases "
+         "(forward: output; backward: dq, dk, dv), for the suggested and the baseline build. The worst case is a "
+         "stress test with inputs scaled x3 (large attention logits), where values reach about 4 (forward) to 13 "
+         "(backward); fp16 itself can only represent such values in steps of 0.004 to 0.008."),
+        ("Plain PyTorch error", "For the same worst case and tensor: the error of a plain PyTorch attention "
+         "computed at the kernel's precision (fp16 or bf16, no FP32 upcast) against the same FP32 reference; recomputed once on the GPU and cached "
+         "in <result folder>/accuracy_context.json. The cell comment gives the case, the allowed error and "
+         "the largest value."),
+        ("Accuracy checks", "Per case (FlashAttention's own test rules): kernel error ≤ 2 x plain PyTorch error "
+         "+ 1e-5, or + 1e-3 for backward gradients with inputs scaled x3 (as in test_flash_attn_bwd_overflow); any "
+         "failing case rejects the configuration. Tuning gate: suggested kernel error ≤ 2 x baseline "
+         "kernel error."),
+        ("Result", "use suggested / keep baseline (kernel files with results; generated, and a value you pick "
+         "from the dropdown is kept when the sheet is rebuilt) · not run yet / started (not finished). "
+         "The header row has filters."),
+        ("Row order", "Kernel files in the order the agent was first run on them (runs.json in each result "
+         "folder); the setups of one kernel file are next to each other, in the order they were run. Below them, in gray: "
+         "the FA2 kernel files without a result yet (forward, split-KV, backward; by head dimension, fp16 before bf16). "
+         "./optagent summary moves a file up when its run finishes."),
+        ("Agent run time", "Wall time of discover + screen + rank + search + nvcc in the latest run for this kernel "
+         "file and setup (timings.json). Compiles already done by an earlier run come from the compile cache, so a "
+         "rerun's screening takes seconds."),
+    ]
+    for r, (k, v) in enumerate(lines, 1):
+        notes.cell(row=r, column=1, value=k).font = Font(name=FONT, bold=True)
+        cell = notes.cell(row=r, column=2, value=v)
+        cell.font = Font(name=FONT)
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        notes.cell(row=r, column=1).alignment = Alignment(vertical="top")
+    notes.column_dimensions["A"].width = 28
+    notes.column_dimensions["B"].width = 100
+    out = results_dir / "kernel_optimization.xlsx"
+    wb.save(out)
+    return out, finished, sum(1 for r in rows if r.get("pending"))

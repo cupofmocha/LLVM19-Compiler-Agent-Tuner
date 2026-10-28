@@ -1,0 +1,52 @@
+{
+ "nvcc_flags": [
+  "-O3",
+  "-std=c++17",
+  "-U__CUDA_NO_HALF_OPERATORS__",
+  "-U__CUDA_NO_HALF_CONVERSIONS__",
+  "-U__CUDA_NO_HALF2_OPERATORS__",
+  "-U__CUDA_NO_BFLOAT16_CONVERSIONS__",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--use_fast_math"
+ ],
+ "arch": "sm_86",
+ "compile_seconds": 15.2,
+ "nvcc_cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/flash_fwd_hdim32_bf16_sm80/nvcc.cubin",
+ "tuned_cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/llvm18_kernel_results/flash_fwd_hdim32_bf16_sm80/search/reports/flash_fwd_hdim32_bf16_sm80/a1cfba5b0b69/recommended.cubin",
+ "tuned_is_default": false,
+ "nvcc_vs_clang": {
+  "geomean": 1.4539890322591846,
+  "unseen": 1.488949128503861,
+  "accuracy": {
+   "cases": 84,
+   "candidate": {
+    "max_output_error": 0.014790534973144531,
+    "max_lse_error": 1.1444091796875e-05
+   },
+   "baseline": {
+    "max_output_error": 0.014790534973144531,
+    "max_lse_error": 1.52587890625e-05
+   },
+   "candidate_worse_cases": 0
+  },
+  "errors": []
+ },
+ "tuned_vs_nvcc": {
+  "geomean": 0.9388405214084317,
+  "unseen": 0.9400040660082281,
+  "accuracy": {
+   "cases": 84,
+   "candidate": {
+    "max_output_error": 0.014790534973144531,
+    "max_lse_error": 1.52587890625e-05
+   },
+   "baseline": {
+    "max_output_error": 0.014790534973144531,
+    "max_lse_error": 1.1444091796875e-05
+   },
+   "candidate_worse_cases": 0
+  },
+  "errors": []
+ }
+}

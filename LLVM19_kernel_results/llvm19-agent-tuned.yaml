@@ -1,0 +1,156 @@
+# 实验配置（由 discovery.yaml 生成，只改动下面注明的部分）；用 ./batch.sh --config LLVM19_kernel_results/<文件> 运行。
+# llvm19-agent-tuned：默认设置（与 discovery.yaml 相同）的 agent 调优，LLVM 19.1.3（项目固定的工具链）。
+base_project: autotuner/project-fa.yaml
+default_file: flash_fwd_hdim64_fp16_sm80.cu
+stages:
+  opt:
+    include:
+    - ^inline(hint)?-threshold$
+    - ^inline-
+    - ^(vectorize-|slp-|force-vector|extra-vectorizer)
+    - ^(unroll-|pragma-unroll-)
+    - ^enable-(loop-distribute|loop-flatten|loopinterchange|unroll-and-jam|gvn-hoist|gvn-sink|dfa-jump-thread|loop-versioning-licm)
+    - ^licm-
+    - ^(gvn-|instcombine-|simplifycfg-|jump-threading-|memcpyopt-|sroa-)
+  llc:
+    tool_args:
+    - -march=nvptx64
+    - -mcpu=sm_86
+    include:
+    - ^(disable-)?nvptx-
+    - ^(misched|enable-misched|enable-post-misched|misched-)
+    - ^(tail-dup|enable-tail-merge|tail-merge|machine-sink|early-ifcvt)
+    - ^(lsr-|disable-lsr)
+    - ^(regalloc|enable-subreg-liveness)
+    - ^(pre-RA-sched|disable-sched-)
+  ptxas:
+    source: list
+    options:
+    - option: register-usage-level
+      kind: int
+      default: 5
+      values:
+      - 0
+      - 10
+      description: aggressiveness of optimizations that affect register usage
+    - option: def-load-cache
+      kind: enum
+      default: ca
+      values:
+      - cg
+      - cs
+      description: default cache modifier on global/generic loads
+    - option: def-store-cache
+      kind: enum
+      default: wb
+      values:
+      - cg
+      - cs
+      description: default cache modifier on global/generic stores
+    - option: extensible-whole-program
+      kind: flag
+      default: false
+      values:
+      - true
+      description: extensible whole program mode
+    - option: dont-merge-basicblocks
+      kind: flag
+      default: false
+      values:
+      - true
+      description: prevent basic-block merging
+    - option: disable-optimizer-constants
+      kind: flag
+      default: false
+      values:
+      - true
+      description: disable use of the optimizer constant bank
+    - option: maxrregcount
+      kind: int
+      default: none
+      values:
+      - 128
+      - 168
+      - 200
+      - 232
+      description: 'register cap per thread (default: no cap, up to 255); fewer registers
+        allow more threads per SM but can add spills'
+    - option: force-load-cache
+      kind: enum
+      default: none
+      values:
+      - cg
+      - cs
+      description: cache modifier forced on all global/generic loads (also those with
+        an explicit modifier)
+    - option: force-store-cache
+      kind: enum
+      default: none
+      values:
+      - cg
+      - cs
+      description: cache modifier forced on all global/generic stores (also those
+        with an explicit modifier)
+    - option: allow-expensive-optimizations
+      kind: bool
+      default: true
+      values:
+      - false
+      description: expensive optimizations (default on at -O2 and above)
+    - option: position-independent-code
+      kind: bool
+      default: false
+      values:
+      - true
+      description: generate position-independent code
+    - option: return-at-end
+      kind: flag
+      default: false
+      values:
+      - true
+      description: keep the final return instruction (normally optimized away)
+    - option: preserve-relocs
+      kind: flag
+      default: false
+      values:
+      - true
+      description: keep relocatable references for variables
+exclude:
+- ^(amdgpu|r600|gcn|si-|hexagon|hvx|arm|aarch64|thumb|x86|ppc|riscv|mips|sparc|systemz|wasm|ve-|lanai|msp430|avr|bpf|xcore|loongarch|csky|m68k|polly|spirv|dx-)
+- (print|debug|dump|view|verify|verbose|stats|statistic|trace|remark|bisect|graph|dot-|-dot|filter|only|stress|crash|abort|seed|profile|pgo|instrprof|coverage|sanitiz|asan|msan|tsan|memprof|summary|import|lto|cache|time)
+- (fast|fma|approx|prec|denorm|ftz|flush|reassoc|nan|unsafe|fp-|float|f16|short-ptr|abi|mattr|mcpu|march|emit-init-fini|lower-global-ctor|force-min-byval|structured-cfg)
+values:
+  numeric_factors:
+  - 0.25
+  - 4
+  - 16
+  zero_default_values:
+  - 1
+  - 16
+  max_numeric_default: 1000000
+  max_enum_values: 4
+  exclude_enum_values: ^(si|gcn.*|.*amdgpu.*|ml|.*-ml|vliw-td|linearize|fast)$
+  extra_factors:
+    inline-threshold:
+    - 64
+    - 256
+    inlinehint-threshold:
+    - 64
+    - 256
+screening:
+  minutes: 30
+  batch: 1
+  workers: 8
+  load_factor: 1.25
+  parallel_max_factor: 3
+  compile_timeout: 300
+  timeout_factor: 3
+ranking:
+  workers: 4
+  context: true
+  top_options: 8
+  min_speedup: 0.99
+search:
+  trials: 12
+  minutes: 30
+  workers: 4

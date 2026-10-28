@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# fa-option-agent 命令行：使用 autotuner/tuning-agent 的 venv（optuna 4.5.0 + 系统 site-packages）。
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec "${OPTAGENT_PYTHON:-$HERE/autotuner/tuning-agent/.venv/bin/python}" "$HERE/optagent.py" "$@"

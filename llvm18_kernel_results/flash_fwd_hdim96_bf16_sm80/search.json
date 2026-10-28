@@ -1,0 +1,15 @@
+{
+ "status": "validated",
+ "speedup": 1.3318414269092012,
+ "flags": {
+  "opt": [
+   "--inlinehint-threshold=5200",
+   "--slp-max-vf=1"
+  ],
+  "llc": [
+   "--nvptx-sched4reg=true"
+  ],
+  "ptxas": []
+ },
+ "report": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/llvm18_kernel_results/flash_fwd_hdim96_bf16_sm80/search/reports/flash_fwd_hdim96_bf16_sm80/85bfd1393541/RECOMMENDATION.md"
+}

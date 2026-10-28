@@ -1,0 +1,123 @@
+# tuning-agent 适配：按单个 FA2 内核文件调优（autotuner 构建 + FA 接口级评测）。
+# 编译流水线与 knob（搜索空间）在本文件中定义；评测器为 autotuner/evaluate.py。
+project: fa2-files-sm86
+root: ../..   # llvm-experiment
+state_dir: fa-option-agent/autotuner/state
+
+# 真实工具的绝对路径。shim 总是调用这里的路径，因此不会递归调用自己。
+toolchain:
+  # LLVM 固定为 19.1.3（官方发布版，见 autotuner/toolchain.py；optagent / fa.py 启动时检查版本与路径）
+  opt: /home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/toolchain/llvm-19.1.3/bin/opt
+  llc: /home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/toolchain/llvm-19.1.3/bin/llc
+  ptxas: /usr/bin/ptxas
+
+# 每个阶段的基础参数必须与用户构建（build.sh）完全一致：
+# shim 只在用户命令的签名与这里一致时才注入 flag。
+pipeline:
+  - stage: opt
+    tool: opt
+    input_ext: .bc
+    output: kernel.opt.bc
+    args: ["-passes=default<O3>", "{input}", "-o", "{output}"]
+    post:
+      - ["{tool}", "-passes=verify", "-disable-output", "{output}"]
+  - stage: llc
+    tool: llc
+    input_ext: .bc
+    output: kernel.ptx
+    args: ["-O3", "-march=nvptx64", "-mcpu=sm_86", "-mattr=+ptx80", "{input}", "-o", "{output}"]
+  - stage: ptxas
+    tool: ptxas
+    input_ext: .ptx
+    output: kernel.cubin
+    args: ["-arch=sm_86", "-O3", "-v", "{input}", "-o", "{output}"]
+    # 资源指标只用于解释，不作为优化目标（溢出更多的配置也可能更快）。
+    diagnostics:
+      registers: 'Used (\d+) registers'
+      spill_store_bytes: '(\d+) bytes spill stores'
+      spill_load_bytes: '(\d+) bytes spill loads'
+      stack_frame_bytes: '(\d+) bytes stack frame'
+
+# --------------------------- SEARCH SPACE -------------------------------------------#
+# null 表示省略 flag（使用编译器默认值），不是 0 / false。
+# 数值语义类选项（fast-math、FMA 收缩、除法精度）刻意不放入搜索空间。
+knobs:
+  inline_threshold:
+    stage: opt
+    flag: "--inline-threshold={}"
+    values: [null, 500, 1000, 2000]          # LLVM 默认 225
+  unroll_threshold:
+    stage: opt
+    flag: "--unroll-threshold={}"
+    values: [null, 150, 600, 1200]           # O3 默认 300
+  inlinehint_threshold:
+    stage: opt
+    flag: "--inlinehint-threshold={}"
+    values: [null, 1000, 2500, 5000, 10000]  # LLVM 默认 325
+  pragma_unroll_threshold:
+    stage: opt
+    flag: "--pragma-unroll-threshold={}"
+    values: [null, 2048, 4096, 8192]         # LLVM 默认 16384；256/1024 曾产生 NaN
+  nvptx_sched4reg:
+    stage: llc
+    flag: "--nvptx-sched4reg={}"
+    values: [null, true]
+  disable_nvptx_load_store_vectorizer:
+    stage: llc
+    flag: "--disable-nvptx-load-store-vectorizer={}"
+    values: [null, true]
+  max_registers:
+    stage: ptxas
+    flag: "--maxrregcount={}"
+    values: [null, 232]
+  allow_expensive_optimizations:
+    stage: ptxas
+    flag: "--allow-expensive-optimizations={}"
+    values: [null, false]
+
+# 用于跨内核迁移的特征：基线汇编（PTX）的指令直方图。
+features:
+  stage: llc
+  opcode_regex: '^\s+(?:@!?%\w+\s+)?([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)?)'
+
+# 目标名 = 内核文件名（不含 .cu）；fa.py tune 显式注册，shim 观察到 raw.bc 时也能自动识别。
+kernels:
+  - pattern: '(?P<stem>flash_(?:fwd|fwd_split|bwd)_hdim\d+_(?:fp16|bf16)_sm80)\.raw\.bc$'
+    name: '{stem}'
+
+# compiler-options/runs 中的旧实验使用的内核名 → 本项目的目标名（输入 IR 逐位相同，供 import-history 使用）。
+history_kernels:
+  fwd64-fp16: flash_fwd_hdim64_fp16_sm80
+  fwd32-fp16: flash_fwd_hdim32_fp16_sm80
+
+# 契约同 evaluator/evaluate.py。autotuner 先把 cubin 链接进只含该文件的 FA 扩展，再通过 FA 接口评测。
+evaluator:
+  python: /data1/miniconda3/bin/python3
+  command: ["{python}", "{root}/fa-option-agent/autotuner/evaluate.py", "--file", "{kernel}",
+            "--workloads", "{profile}", "--cubin", "{candidate}", "--baseline", "{baseline}",
+            "--rounds", "{rounds}", "--timeout", "{timeout}", "--output", "{output}"]
+  # 报告列出搜索形状时的后备（运行时记录实际测量的形状；split-KV 文件使用 split_* 形状）。
+  workloads_file: fa-option-agent/autotuner/workloads.json
+  fingerprint_files: [fa-option-agent/autotuner/evaluate.py, fa-option-agent/autotuner/build.py,
+                      fa-option-agent/autotuner/kernels.py, fa-option-agent/autotuner/workloads.json]
+  timeout: 900
+  gpu_index: 0
+
+policy:
+  search_profile: default
+  holdout_profile: extended
+  search_rounds: 11
+  confirm_rounds: 21
+  confirmations: 2
+  min_geomean_speedup: 1.01
+  min_workload_speedup: 0.98
+  max_error_growth: 2.0
+  simplify_tolerance: 0.005
+  finalists: 3
+  expensive_stage_share: 0.25
+  max_refine_grid: 32
+  compile_timeout: 600
+  transfer_min_similarity: 0.8
+  require_idle_gpu: true
+  gpu_idle_util_max: 10
+  apply_mode: recommend

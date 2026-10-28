@@ -1,0 +1,13 @@
+{
+ "status": "validated",
+ "speedup": 1.2871988913844024,
+ "flags": {
+  "opt": [
+   "--inline-threshold=57600",
+   "--slp-max-reg-size=512"
+  ],
+  "llc": [],
+  "ptxas": []
+ },
+ "report": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/LLVM19_kernel_results/results/llvm19-nvccmath/flash_fwd_hdim160_fp16_sm80/search/reports/flash_fwd_hdim160_fp16_sm80/b40dda7b30d2/RECOMMENDATION.md"
+}

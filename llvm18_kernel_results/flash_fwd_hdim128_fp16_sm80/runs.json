@@ -1,0 +1,11 @@
+[
+ {
+  "start": "2026-10-16T11:31:43",
+  "end": null,
+  "note": "backfilled: first run, from its log"
+ },
+ {
+  "start": "2026-10-26T10:55:48",
+  "end": "2026-10-26T10:58:31"
+ }
+]

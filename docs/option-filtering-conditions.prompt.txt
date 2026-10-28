@@ -1,0 +1,38 @@
+Use case: infographic-diagram.
+Asset type: project documentation PNG for fa-option-agent.
+Primary request: A new SIMPLE explanatory image listing ONLY the specific initial option-filtering conditions (step 1). This is not a pipeline overview. No compile screening, GPU ranking, search performance, or benchmark counts.
+Style: clean flat technical infographic, white background, navy sans-serif typography, light blue rounded cards, teal small numbered circles. Landscape 1536x1024 or larger as needed for legibility. Six cards in two columns by three rows, a concise footer. Clear typographic hierarchy and ample spacing, all text comfortably inside cards. No decorative illustrations.
+Render the following text exactly with readable line breaks:
+Title: "Step 1: Which compiler options are kept?"
+Subtitle: "LLVM opt / llc — filtering rules from discovery.yaml and discover.py"
+Card 1 heading: "1  Supported types and usable values"
+Card 1 text:
+"Keep booleans, integers and enums."
+"Integer default must parse and satisfy 0 ≤ default < 1,000,000."
+"Require a non-default candidate value; exclude other-target / ML enum choices."
+Card 2 heading: "2  Match included option families"
+Card 2 text:
+"opt: inlining, unrolling, selected loop transforms, LICM, vectorization, GVN, instcombine, simplifycfg, jump-threading, memcpyopt, SROA."
+"llc: NVPTX, scheduling, tail transforms, machine sinking, if-conversion, LSR, register allocation."
+Card 3 heading: "3  Exclude other target names"
+Card 3 text:
+"Drop names matching other CPU / GPU targets."
+"Examples: x86, ARM, AArch64, AMDGPU, RISC-V, SPIR-V."
+Card 4 heading: "4  Exclude diagnostics and support modes"
+Card 4 text:
+"Drop names matching debug, print, dump, trace, profiling, sanitizers, coverage or LTO patterns."
+"The configured name patterns also match cache and time."
+Card 5 heading: "5  Exclude numerics / ABI / target changes"
+Card 5 text:
+"Drop name patterns for fast math, FMA, approximation, precision, denormals, FP modes, short pointers, ABI and target features."
+"Examples: nvptx-fma-level, nvptx-prec-divf32, nvptx-short-ptr, mcpu, mattr."
+Card 6 heading: "6  Apply priority and option caps"
+Card 6 text:
+"Process include patterns in YAML order."
+"Sort names within each pattern; keep each option once."
+"Stop after 40 opt options or 20 llc options with usable candidate values."
+Footer in a distinct slim horizontal band:
+"ptxas is separate: 6 explicitly listed YAML options; the automatic LLVM filters are bypassed."
+Small final footer note:
+"These are name-based selection rules, not proof that an option is safe or useful. Correctness is checked later."
+Constraints: Focus solely on initial filtering. Do not show sample multipliers, compile-stage funnel, GPU speedup threshold, or search algorithms. Preserve all logic, names, counts, inequalities and distinctions exactly. Make it simpler than a large table: six short cards, no long code listing. No extra text.

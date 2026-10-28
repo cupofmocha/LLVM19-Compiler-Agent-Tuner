@@ -1,0 +1,33 @@
+#include "llvm/IR/PassManager.h"
+#include "llvm/Passes/PassPlugin.h"
+#include "llvm/Passes/PassBuilder.h"
+#include "llvm/Support/raw_ostream.h"
+
+using namespace llvm;
+
+namespace {
+    // Optuna Options Pass logic
+struct OptunaCompilerOptions : public PassInfoMixin<OptunaCompilerOptions> {
+
+
+
+
+};
+} // namespace
+
+// Register the plugin so LLVM tools can see it
+extern "C" LLVM_ATTRIBUTE_WEAK ::llvm::PassPluginLibraryInfo llvmGetPassPluginInfo() {
+    return {
+        LLVM_PLUGIN_API_VERSION, "OptunaCompilerOptionsPlugin", "v1.0",
+        [](PassBuilder &PB) {
+            PB.registerPipelineParsingCallback(
+                [](StringRef Name, ModulePassManager &MPM, ArrayRef<PassBuilder::PipelineElement>) {
+                    if (Name == "count-adds") {
+                        MPM.addPass(OptunaCompilerOptions());
+                        return true;
+                    }
+                    return false;
+                });
+        }
+    };
+}

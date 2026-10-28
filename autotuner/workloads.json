@@ -1,0 +1,163 @@
+{
+ "default": [
+  [2, 128, 128, 8],
+  [2, 512, 512, 8],
+  [2, 513, 769, 8]
+ ],
+ "extended": [
+  [2, 128, 128, 8],
+  [2, 512, 512, 8],
+  [2, 513, 769, 8],
+  [1, 64, 64, 1],
+  [1, 1024, 1024, 8],
+  [1, 2048, 2048, 8],
+  [8, 256, 256, 8],
+  [2, 256, 256, 16],
+  [1, 128, 1024, 8],
+  [1, 1024, 128, 8]
+ ],
+ "validate": [
+  [1, 128, 128, 2],
+  [2, 127, 193, 3],
+  [1, 193, 127, 2],
+  [1, 1, 1, 1],
+  [1, 256, 256, 2]
+ ],
+ "split_default": [
+  [1, 1, 2048, 8],
+  [4, 1, 4096, 16],
+  [2, 16, 2048, 8]
+ ],
+ "split_extended": [
+  [1, 1, 2048, 8],
+  [4, 1, 4096, 16],
+  [2, 16, 2048, 8],
+  [1, 1, 8192, 16],
+  [8, 1, 1024, 8],
+  [2, 4, 512, 8],
+  [1, 1, 333, 4]
+ ],
+ "split_validate": [
+  [1, 1, 333, 2],
+  [2, 3, 700, 3],
+  [1, 16, 1024, 2],
+  [2, 1, 2048, 4]
+ ],
+ "extra_validation": {
+  "bwd": [
+   {
+    "what": "deterministic backward",
+    "shapes": "validate",
+    "options": {
+     "deterministic": true
+    }
+   }
+  ],
+  "fwd_split": [
+   {
+    "what": "tile-aligned shapes",
+    "shapes": [
+     [1, 64, 2048, 2],
+     [2, 128, 1024, 2]
+    ],
+    "options": {}
+   },
+   {
+    "what": "split path with one split (cache_batch_idx)",
+    "shapes": "validate",
+    "options": {
+     "cache_batch_idx": true,
+     "num_splits": 1
+    }
+   },
+   {
+    "what": "tile-aligned, one split",
+    "shapes": [
+     [1, 64, 2048, 2]
+    ],
+    "options": {
+     "cache_batch_idx": true,
+     "num_splits": 1
+    }
+   },
+   {
+    "what": "append new K/V into the cache",
+    "shapes": "validate",
+    "options": {
+     "append": true
+    }
+   },
+   {
+    "what": "append new K/V, one split",
+    "shapes": "validate",
+    "options": {
+     "append": true,
+     "num_splits": 1
+    }
+   },
+   {
+    "what": "2 splits (combine kernel for <= 2 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 2
+    }
+   },
+   {
+    "what": "4 splits (combine kernel for <= 4 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 4
+    }
+   },
+   {
+    "what": "8 splits (combine kernel for <= 8 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 8
+    }
+   },
+   {
+    "what": "16 splits (combine kernel for <= 16 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 16
+    }
+   },
+   {
+    "what": "32 splits (combine kernel for <= 32 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 32
+    }
+   },
+   {
+    "what": "64 splits (combine kernel for <= 64 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 64
+    }
+   },
+   {
+    "what": "128 splits (combine kernel for <= 128 splits)",
+    "shapes": [
+     [1, 1, 32768, 1]
+    ],
+    "options": {
+     "num_splits": 128
+    }
+   }
+  ]
+ }
+}

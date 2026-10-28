@@ -1,0 +1,8 @@
+In file included from csrc/flash_attn/src/flash_fwd_hdim128_bf16_sm80.cu:5:
+   29 | DEFINE_FLASH_FORWARD_KERNEL(flash_fwd_kernel, bool Is_dropout, bool Is_causal, bool Is_local, bool Has_alibi, bool Is_even_MN, bool Is_even_K, bool Return_softmax) {
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ftz: SASS 23336, FMUL 2408, FSETP 98, STL 446
+In file included from csrc/flash_attn/src/flash_fwd_hdim128_bf16_sm80.cu:5:
+In file included from csrc/flash_attn/src/flash_fwd_launch_template.h:7:
+In file included from /data1/miniconda3/lib/python3.9/site-packages/torch/include/ATen/cuda/CUDAContext.h:18:
+fastmath: SASS 23576, FMUL 3302, FSETP 28, STL 431

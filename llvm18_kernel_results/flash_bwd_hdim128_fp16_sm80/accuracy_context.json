@@ -1,0 +1,18 @@
+{
+ "source": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/llvm18_kernel_results/flash_bwd_hdim128_fp16_sm80/search/runs/flash_bwd_hdim128_fp16_sm80/8f463e0401e5/evals/20261019-214355-dbc673-confirm-c1-1-extended.json",
+ "tensor": "dk",
+ "shape": [
+  1,
+  1024,
+  128,
+  8,
+  128
+ ],
+ "causal": false,
+ "input_scale": 3.0,
+ "kernel_error": 0.0120086669921875,
+ "pytorch_error": 0.07692337036132812,
+ "limit": 0.15484674072265625,
+ "atol": 0.001,
+ "max_value": 16.00463104248047
+}
