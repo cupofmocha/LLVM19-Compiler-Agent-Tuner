@@ -178,7 +178,8 @@ class Tuner:
         try:
             build = self.cache.build(self.input_path, self.input_sha, config, self.toolchain_fp)
         except CompileError as exc:
-            row.update(status="compile_failed", error=str(exc))
+            # 被外部信号杀掉（如内存不足）：不是对配置的结论，同 noisy 不复用、不算不可行
+            row.update(status="compile_killed" if exc.kind == "killed" else "compile_failed", error=str(exc))
             return self._record(row)
         self._bump(compile_seconds=build.spent_seconds,
                    compile_seconds_saved=build.full_seconds - build.spent_seconds)

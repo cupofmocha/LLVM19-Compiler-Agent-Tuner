@@ -1,9 +1,11 @@
 """无 GPU 的端到端测试：假工具链 + 假评测器覆盖搜索、精简、门限、迁移、历史导入与 shim。"""
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -13,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 HOME = HERE.parent
 sys.path.insert(0, str(HOME))
 
+from agent.pipeline import REUSE, CompileError, StageCache  # noqa: E402
 from agent.spec import Project, sha256_file  # noqa: E402
 from agent.store import KB, register  # noqa: E402
 from agent.tuner import Tuner, choose, gate  # noqa: E402
@@ -124,6 +127,52 @@ class SpecTest(unittest.TestCase):
             self.assertIs(choose(p, [complex_, simple]), simple)  # 0.05% 差距：噪声，取更少的 flag
             better = {"config": {**WINNER, "inline_threshold": 500}, "gate": {"geomean": 1.70}}
             self.assertIs(choose(p, [better, simple]), better)  # 超过容差：取更快的
+
+    def test_reuse_counts_earlier_cache_entries_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = make_project(tmp)
+            src = Path(tmp) / "k1.raw.bc"
+            sha, fp, cache = sha256_file(src), p.toolchain_fingerprint(), StageCache(p)
+            try:
+                REUSE.update(known=set(), since=time.time(), seconds=0.0)  # 第一次运行：编译，不算复用
+                first = cache.build(src, sha, {}, fp)
+                cache.build(src, sha, {}, fp)
+                self.assertEqual(REUSE["seconds"], 0.0)
+                REUSE.update(known=set(), since=time.time(), seconds=0.0)  # 新的运行：命中更早的缓存项
+                cache.build(src, sha, {}, fp)
+                cache.build(src, sha, {}, fp)  # 同一项只算一次
+                cache.build(src, sha, {"max_registers": 232}, fp)  # opt、llc 已算过；ptxas 新编译
+                self.assertAlmostEqual(REUSE["seconds"], first.full_seconds)
+                REUSE.update(known=set(REUSE["known"]), since=time.time(), seconds=0.0)  # 后续阶段：前面用过的不算
+                cache.build(src, sha, {}, fp)
+                self.assertEqual(REUSE["seconds"], 0.0)
+            finally:
+                REUSE["known"] = None
+
+    def test_killed_compile_is_not_cached_but_crash_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = make_project(tmp)
+            src = Path(tmp) / "k1.raw.bc"
+            sha, fp, cache = sha256_file(src), p.toolchain_fingerprint(), StageCache(p)
+            marker = Path(tmp) / "kill-once"
+            cases = ((signal.SIGKILL, {}, "killed"),                              # 内存不足被杀：不缓存
+                     (signal.SIGSEGV, {"inlinehint_threshold": 5000}, "failed"))  # 编译器崩溃：缓存
+            try:
+                for signum, config, kind in cases:
+                    marker.touch()
+                    os.environ["FAKE_KILL"] = f"{int(signum)}:{marker}"
+                    with self.assertRaises(CompileError) as caught:
+                        cache.build(src, sha, config, fp)
+                    self.assertEqual(caught.exception.kind, kind)
+                    self.assertFalse(marker.exists())  # 只杀一次：再编译就会成功
+                    if kind == "killed":
+                        self.assertIn("SIGKILL", str(caught.exception))
+                        self.assertEqual(cache.build(src, sha, config, fp).stages[0]["cached"], False)
+                    else:
+                        with self.assertRaises(CompileError):  # 缓存的失败，不重新编译
+                            cache.build(src, sha, config, fp)
+            finally:
+                os.environ.pop("FAKE_KILL", None)
 
 
 class AgentEndToEndTest(unittest.TestCase):

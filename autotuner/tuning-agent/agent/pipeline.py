@@ -4,6 +4,8 @@
 FA2 fwd64 中 opt 约占编译时间 95%（38 s），llc/ptxas 合计约 2.3 s：
 只改后端 knob 的配置复用 opt 结果，编译成本下降一个数量级。
 失败结果同样缓存，确定性的编译失败不会被重复尝试。
+例外：编译进程被外部信号杀掉（内存不足时的 SIGKILL、Ctrl-C、终端关闭、kill）与选项无关，
+记为 killed，不写缓存，下次重新编译；编译器自身崩溃（SIGSEGV、SIGABRT 等）仍是 failed 并缓存。
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import threading
 import time
@@ -19,6 +22,28 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from .spec import canonical, sha256_bytes, sha256_file
+
+# 复用统计（调用者用来估计不用缓存时的运行时间）：known 为 None 时不统计。否则第一次命中一个
+# 不在 known 中、且在 since（time.time()）之前生成的缓存项时，累计它当初的编译耗时；每项只算一次。
+REUSE = {"known": None, "since": 0.0, "seconds": 0.0}
+_REUSE_LOCK = threading.Lock()
+# 来自外部、与编译选项无关的信号（见模块说明）
+EXTERNAL_SIGNALS = {signal.SIGKILL, signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
+
+
+def _note_use(entry, key, meta, cached):
+    if REUSE["known"] is None:
+        return
+    with _REUSE_LOCK:
+        if key in REUSE["known"]:
+            return
+        REUSE["known"].add(key)
+        try:
+            earlier = (entry / "meta.json").stat().st_mtime < REUSE["since"]
+        except OSError:
+            earlier = False
+        if cached and earlier:
+            REUSE["seconds"] += meta["seconds"]
 
 
 class CompileError(Exception):
@@ -88,8 +113,10 @@ class StageCache:
                     cached = True
         else:
             cached = True
+        _note_use(final, key, meta, cached)
         if meta["status"] != "ok":
-            raise CompileError(stage.name, meta["status"], meta.get("error", ""), str(final / "log"))
+            log = None if meta["status"] == "killed" else str(final / "log")  # killed 不留缓存项
+            raise CompileError(stage.name, meta["status"], meta.get("error", ""), log)
         return meta, cached
 
     @staticmethod
@@ -116,10 +143,18 @@ class StageCache:
                 except subprocess.TimeoutExpired:
                     meta.update(status="timeout", error=f"exceeded {timeout}s")
                     break
+                if proc.returncode < 0 and -proc.returncode in EXTERNAL_SIGNALS:
+                    name = signal.Signals(-proc.returncode).name
+                    meta.update(status="killed", error=f"{name}: {cmd[0]} (killed from outside, e.g. out of memory; "
+                                                       "not cached, compiled again next time)")
+                    break
                 if proc.returncode:
                     meta.update(status="failed", error=f"exit {proc.returncode}: {cmd[0]}")
                     break
         meta["seconds"] = time.perf_counter() - start
+        if meta["status"] == "killed":
+            shutil.rmtree(tmp, ignore_errors=True)
+            return meta
         if meta["status"] == "ok":
             if not out.exists():
                 meta.update(status="failed", error="missing output")

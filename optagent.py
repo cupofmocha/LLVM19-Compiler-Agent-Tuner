@@ -41,15 +41,15 @@ import build as fa_build  # noqa: E402  autotuner：按 build.sh 参数生成原
 import kernels as fa_kernels  # noqa: E402
 import toolchain as fa_toolchain  # noqa: E402  项目固定的 LLVM 版本（19.1.3）
 from agent.evaluation import EvalError, gpu_busy, run_evaluator  # noqa: E402
-from agent.pipeline import CompileError, StageCache  # noqa: E402
+from agent.pipeline import REUSE, CompileError, StageCache  # noqa: E402
 from agent.report import (NAME_BREAKS, _plain, _wrap_cells, align_tables, heldout_geomean,  # noqa: E402
                           search_shapes, write_recommendation)
 from agent.spec import Project, sha256_file  # noqa: E402
 from agent.store import KB, register  # noqa: E402
 from agent.tuner import Tuner  # noqa: E402
 from discover import Candidate, discover  # noqa: E402
-from screen import (CHANGED, EFFECTIVE, FAILED, NO_EFFECT, NOT_SCREENED, SAME, UNSAFE, group_test,  # noqa: E402
-                    plan, screen_within)
+from screen import (CHANGED, EFFECTIVE, FAILED, INTERRUPTED, KILLED, NO_EFFECT, NOT_SCREENED, SAME, UNSAFE,  # noqa: E402
+                    group_test, plan, screen_within)
 
 PHASES = ("discover", "screen", "rank", "search", "nvcc")
 
@@ -148,12 +148,35 @@ class Run:
             runs.append({"start": now, "end": None})
         path.write_text(json.dumps(runs, indent=1) + "\n")
 
-    def record_time(self, phase, seconds):
-        """每个阶段的实际耗时（秒），用于汇总表中的总运行时间。"""
+    def record_time(self, phase, seconds, reused=0.0):
+        """每个阶段的实际耗时（秒），用于汇总表中的总运行时间。reused：该阶段从更早运行的编译缓存中复用的
+        编译耗时，按该阶段的并行编译数折算为墙钟时间，另存在 "reused" 下；两者之和 ≈ 不用缓存时的耗时
+        （筛选不超过它的时间预算）。"""
         path = self.dir / "timings.json"
         data = json.loads(path.read_text()) if path.exists() else {}
         data[phase] = round(seconds, 1)
+        workers = {"screen": self.cfg["screening"]["workers"], "rank": self.cfg["ranking"]["workers"],
+                   "search": self.cfg["search"]["workers"]}.get(phase, 1)
+        extra = reused / workers
+        if phase == "screen":  # 预算取自 screen.json（可能被 --screen-minutes 改过）
+            scr, sc = self.load("screen") or {}, self.cfg["screening"]
+            budget = scr.get("minutes", sc["minutes"]) * 60 * (sc["parallel_max_factor"] if scr.get("parallel") else 1)
+            extra = min(extra, max(0.0, budget - seconds))
+        data.setdefault("reused", {})[phase] = round(extra, 1)
         path.write_text(json.dumps(data, indent=1) + "\n")
+
+    def cache_keys(self, phase):
+        """之前各阶段用过的编译缓存项（各阶段目录下的 cache_keys.json）：这些不算从更早运行复用。"""
+        keys = set()
+        for p in PHASES[:PHASES.index(phase)]:
+            path = self.dir / p / "cache_keys.json"
+            if path.exists():
+                keys.update(json.loads(path.read_text()))
+        return keys
+
+    def save_cache_keys(self, phase, keys):
+        if (self.dir / phase).is_dir():
+            (self.dir / phase / "cache_keys.json").write_text(json.dumps(sorted(keys)) + "\n")
 
     def project(self, phase, knobs, policy=None):
         """为某阶段生成 tuning-agent 项目文件：流水线、评测器与门限取自 base_project，knobs 为该阶段的选项。
@@ -238,7 +261,7 @@ class Run:
             except CompileError as exc:
                 if len(group) == 1:
                     errors[group[0]] = str(exc)
-                return FAILED
+                return KILLED if exc.kind == "killed" else FAILED  # 被外部信号杀掉：没有结论，不是 unsafe
 
         order = sorted(self.cfg["stages"], key=lambda st: estimate[st])  # 便宜的阶段先测
         items = {st: [c for c in cands if c.stage == st] for st in order}
@@ -276,10 +299,13 @@ class Run:
                 res, n = group_test(items[st], build, sc["batch"], sc["workers"])
             results.update(res)
             compiles += n
-            counts = {k: sum(v == k for v in res.values()) for k in (EFFECTIVE, NO_EFFECT, UNSAFE, NOT_SCREENED)}
+            counts = {k: sum(v == k for v in res.values())
+                      for k in (EFFECTIVE, NO_EFFECT, UNSAFE, NOT_SCREENED, INTERRUPTED)}
             log(f"screen {st}: {n} compiles; {counts[EFFECTIVE]} change the binary, {counts[NO_EFFECT]} no effect, "
                 f"{counts[UNSAFE]} unsafe" + (f", {counts[NOT_SCREENED]} not screened (time budget)"
-                                              if counts[NOT_SCREENED] else ""))
+                                              if counts[NOT_SCREENED] else "")
+                + (f", {counts[INTERRUPTED]} not screened (compile killed by a signal, e.g. out of memory)"
+                   if counts[INTERRUPTED] else ""))
         self.save("screen", {
             "baseline_cubin": base.sha, "stage_seconds": cost, "estimate_seconds": estimate, "timeout": timeout,
             "minutes": sc["minutes"], "workers": sc["workers"], "compiles": compiles, "parallel": parallel,
@@ -349,7 +375,7 @@ class Run:
         未筛选（时间预算）的取值不进入搜索。"""
         rank, scr = self.load("rank"), self.load("screen")
         key = lambda r: (r["stage"], r["option"], json.dumps(r["value"]))
-        bad = {key(r) for r in scr["results"] if r["outcome"] in (UNSAFE, NOT_SCREENED)}
+        bad = {key(r) for r in scr["results"] if r["outcome"] in (UNSAFE, NOT_SCREENED, INTERRUPTED)}
         bad |= {key(r) for r in rank["rows"] + rank.get("context_rows", []) if r["status"] not in ("passed", "duplicate")}
         return [c for c in self.candidates() if c.knob in rank["selected"] and key(asdict(c)) not in bad]
 
@@ -447,7 +473,7 @@ class Run:
         rows = []
         for stage, st in disc["stats"].items():
             res = [r for r in (scr or {}).get("results", []) if r["stage"] == stage]
-            done = [r for r in res if r["outcome"] != NOT_SCREENED]
+            done = [r for r in res if r["outcome"] not in (NOT_SCREENED, INTERRUPTED)]
             changed = {r["option"] for r in res if r["outcome"] == EFFECTIVE}
             rows.append([stage, st["options"], len({r["option"] for r in done}) if scr else "-",
                          f"{len(done)} of {st['candidates']}" if scr else "-", len(changed) if scr else "-",
@@ -557,6 +583,13 @@ class Run:
                           f"{scr['minutes']}-min screening budget; rerun with a larger `--screen-minutes` and "
                           "`--redo screen` to include them (compiles already done come from the cache): "
                           + ", ".join(f"`{n}`" for n in skipped) + ".", ""]
+            killed = [r for r in scr["results"] if r["outcome"] == INTERRUPTED]
+            if killed:
+                lines += ["## Not screened (compile killed)", "",
+                          f"{len(killed)} compiles were killed from outside (e.g. out of memory), so these values "
+                          "have no verdict; they are not cached and `--redo screen` compiles them again: "
+                          + ", ".join(f"`{Candidate(**{k: r[k] for k in Candidate.__dataclass_fields__}).flag}` "
+                                      f"({r['stage']})" for r in killed) + ".", ""]
         if srch:
             lines += ["## Search result", ""]
             if srch["status"] == "skipped":
@@ -651,8 +684,10 @@ def main():
             log(f"=== {phase}")
             with gpu_turn(phase):  # 等待 GPU 的时间不计入阶段耗时
                 started = time.monotonic()
+                REUSE.update(known=run.cache_keys(phase), since=time.time(), seconds=0.0)
                 getattr(run, phase)()
-                run.record_time(phase, time.monotonic() - started)
+                run.record_time(phase, time.monotonic() - started, REUSE["seconds"])
+                run.save_cache_keys(phase, REUSE["known"])
         else:
             log(f"=== {phase}: done earlier (use --redo {phase} to rerun)")
         if phase == args.until:

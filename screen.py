@@ -10,9 +10,11 @@ import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 SAME, CHANGED, FAILED = "same", "changed", "failed"
+KILLED = "killed"  # 编译被外部信号杀掉（如内存不足）：对选项没有结论
 NO_EFFECT, EFFECTIVE, UNSAFE = "no effect", "changes binary", "unsafe"
 NOT_SCREENED = "not screened (time budget)"
-OUTCOME = {SAME: NO_EFFECT, CHANGED: EFFECTIVE, FAILED: UNSAFE}
+INTERRUPTED = "not screened (compile killed)"
+OUTCOME = {SAME: NO_EFFECT, CHANGED: EFFECTIVE, FAILED: UNSAFE, KILLED: INTERRUPTED}
 
 
 def plan(seconds, workers, cost, load_factor):
@@ -64,9 +66,10 @@ def pack(items, batch):
 
 
 def group_test(items, build, batch, workers):
-    """build(group) → SAME / CHANGED / FAILED。返回 ({候选: 结论}, 编译次数)。
+    """build(group) → SAME / CHANGED / FAILED / KILLED。返回 ({候选: 结论}, 编译次数)。
 
     整组改变但两半都不变时（选项之间相互作用），两半中的候选都记为无效果。
+    编译被杀（KILLED）时整组记为 INTERRUPTED，不再拆分（内存压力下拆分只会再被杀）。
     """
     result, compiles = {}, 0
     queue = pack(items, batch)
@@ -76,8 +79,8 @@ def group_test(items, build, batch, workers):
             compiles += len(queue)
             nxt = []
             for group, outcome in zip(queue, outcomes):
-                if outcome == SAME:
-                    result.update({c: NO_EFFECT for c in group})
+                if outcome in (SAME, KILLED):
+                    result.update({c: OUTCOME[outcome] for c in group})
                 elif len(group) == 1:
                     result[group[0]] = EFFECTIVE if outcome == CHANGED else UNSAFE
                 else:

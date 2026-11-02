@@ -21,7 +21,8 @@ SHORT = {"inline_threshold": "Inline", "unroll_threshold": "Unroll", "inlinehint
          "pragma_unroll_threshold": "Pragma", "nvptx_sched4reg": "Sched",
          "disable_nvptx_load_store_vectorizer": "NoVec", "max_registers": "Regs",
          "allow_expensive_optimizations": "ExpOpt"}
-STATE = {"passed": "Pass", "compile_failed": "Compile failed", "noisy": "Noisy timing"}
+STATE = {"passed": "Pass", "compile_failed": "Compile failed", "compile_killed": "Compile killed (retried next run)",
+         "noisy": "Noisy timing"}
 # 排名表 Origin 列的含义（只列出表中出现的）
 ORIGINS = {
     "baseline": "the default build (compiler defaults)",

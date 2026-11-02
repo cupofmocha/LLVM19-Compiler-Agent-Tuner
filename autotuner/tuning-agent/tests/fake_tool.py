@@ -1,6 +1,16 @@
-"""假编译器阶段：输出 = 输入 + 本阶段 flag（确定性），用于无 GPU 的端到端测试。"""
+"""假编译器阶段：输出 = 输入 + 本阶段 flag（确定性），用于无 GPU 的端到端测试。
+
+FAKE_KILL="<信号编号>:<标记文件>"：标记文件存在时删除它，然后用该信号杀掉自己（模拟内存不足被杀或编译器崩溃，只发生一次）。
+"""
+import os
 import sys
 import time
+
+if os.environ.get("FAKE_KILL"):
+    signum, marker = os.environ["FAKE_KILL"].split(":", 1)
+    if os.path.exists(marker):
+        os.remove(marker)
+        os.kill(os.getpid(), int(signum))
 
 stage, args = sys.argv[1], sys.argv[2:]
 if "--version" in args:

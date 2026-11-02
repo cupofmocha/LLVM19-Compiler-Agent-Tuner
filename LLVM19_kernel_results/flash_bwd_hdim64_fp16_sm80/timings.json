@@ -1,0 +1,12 @@
+{
+ "discover": 0.2,
+ "screen": 781.9,
+ "rank": 561.9,
+ "search": 822.5,
+ "nvcc": 51.7,
+ "reused": {
+  "screen": 4618.1,
+  "rank": 1768.3,
+  "search": 1.1
+ }
+}

@@ -29,6 +29,7 @@ AGENT_TUNED_EXPERIMENT = "llvm19-agent-tuned"  # 之前的默认设置（没有 
 # Result 列的可选值（下拉列表）；前两个是有结果的内核，后两个是还没有结果的内核
 RESULTS_FINISHED = ("use suggested", "keep baseline")
 RESULTS_PENDING = ("not run yet", "started (not finished)")
+STAGES = ("opt", "llc", "ptxas")
 FAMILY = {"fwd": "forward", "fwd_split": "forward (split-KV)", "bwd": "backward"}
 # (表头, 字段, 列宽, 数字格式)；字段 None = 运行时间变化（公式）
 COLUMNS = [
@@ -52,7 +53,7 @@ COLUMNS = [
     ("Kernel error, nvcc", "err_nvcc", 13, "0.00E+00"),
     ("Plain PyTorch error, same precision (same case)", "err_pt", 15, "0.00E+00"),
     ("Accuracy", "accuracy", 30, None),
-    ("Agent run time, last run (min)", "minutes", 12, "0.0"),
+    ("Agent run time, from scratch (min)", "minutes", 12, "0.0"),
     ("Generated result", "generated", 14, None),   # 隐藏：生成时的 Result，用来识别用户手动改过的值
 ]
 
@@ -65,14 +66,15 @@ def kernel_row(folder, kernel, setup=MAIN_SETUP):
     rec = json.loads((Path(srch["report"]).parent / "recommendation.json").read_text())
     ev = rec["evidence"]
     chosen = ev.get("chosen")
-    flags = "\n".join(f"{stage}: {' '.join(f)}" for stage, f in (rec.get("flags") or {}).items() if f)
+    added = rec.get("flags") or {}  # 每个编译器一行（包括没有添加 flag 的编译器）
+    flags = "\n".join(f"{stage}: {' '.join(added.get(stage) or []) or 'none'}" for stage in STAGES)
     runs = json.loads((folder / "runs.json").read_text()) if (folder / "runs.json").exists() else []
     # 排序用的时间：普通运行 = 首次运行；实验 = 实验本身的运行（最后一条，之前的记录是复制来的历史）
     first = (runs[0 if setup == MAIN_SETUP else -1]["start"] if runs else
              time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime((folder / "discover.json").stat().st_mtime)))
     row = {"kernel": kernel.stem, "setup": setup, "first": first, "family": FAMILY.get(kernel.family, kernel.family),
            "result": RESULTS_FINISHED[0] if chosen else RESULTS_FINISHED[1],
-           "flags": flags or "none (compiler defaults)",
+           "flags": flags,
            "compile_base": ev["baseline"]["compile_seconds"],
            "compile_new": chosen["compile_seconds"] if chosen else ev["baseline"]["compile_seconds"],
            "speedup": chosen["gate"]["geomean"] if chosen else None, "unseen": None,
@@ -110,7 +112,9 @@ def kernel_row(folder, kernel, setup=MAIN_SETUP):
                    err_nvcc=acc.get("max_output_error"))
     timings = folder / "timings.json"
     if timings.exists():
-        row["minutes"] = sum(json.loads(timings.read_text()).values()) / 60
+        t = json.loads(timings.read_text())  # 各阶段耗时 + 从更早运行的编译缓存复用的部分（折算的墙钟时间）
+        row["minutes"] = (sum(v for v in t.values() if not isinstance(v, dict))
+                          + sum((t.get("reused") or {}).values())) / 60
     return row
 
 
@@ -261,7 +265,9 @@ def write_summary(results_dir, parse_kernel, all_kernels=None):
          "optimizer) → llc (LLVM NVPTX backend) → NVIDIA ptxas; 'Tuned LLVM' = this pipeline with the suggested flags "
          "for opt, llc and ptxas. nvcc 12.0 uses NVIDIA's own front end/optimizer (cicc) and the same ptxas."),
         ("Suggested best configuration", "Flags added to each compiler on top of the baseline commands "
-         "(opt -passes=default<O3>; llc -O3 -march=nvptx64 -mcpu=sm_86 -mattr=+ptx80; ptxas -arch=sm_86 -O3)."),
+         "(opt -passes=default<O3>; llc -O3 -march=nvptx64 -mcpu=sm_86 -mattr=+ptx80; ptxas -arch=sm_86 -O3), one "
+         "line per compiler ('none' = the baseline command). The clang front-end flags of the setup (see Setup) are "
+         "the same for the baseline and the suggested build."),
         ("Compile time", "Full opt + llc + ptxas compile of the kernel file, without cache, in seconds."),
         ("Speedup vs baseline", "Confirmed speedup: geometric mean over all confirmation shapes (causal and "
          "non-causal), median of paired timing rounds, averaged over 2 fresh evaluator processes. >1 = faster."),
@@ -291,9 +297,11 @@ def write_summary(results_dir, parse_kernel, all_kernels=None):
          "folder); the setups of one kernel file are next to each other, in the order they were run. Below them, in gray: "
          "the FA2 kernel files without a result yet (forward, split-KV, backward; by head dimension, fp16 before bf16). "
          "./optagent summary moves a file up when its run finishes."),
-        ("Agent run time", "Wall time of discover + screen + rank + search + nvcc in the latest run for this kernel "
-         "file and setup (timings.json). Compiles already done by an earlier run come from the compile cache, so a "
-         "rerun's screening takes seconds."),
+        ("Agent run time", "Estimated time of the whole process run from scratch: wall time of discover + screen + "
+         "rank + search + nvcc (timings.json), plus the compiles a phase took from the compile cache of earlier runs "
+         "(their original compile time divided by the phase's parallel compiles, \"reused\" in timings.json; "
+         "screening at most its time budget). Without this, a rerun would look faster because its screening takes "
+         "seconds."),
     ]
     for r, (k, v) in enumerate(lines, 1):
         notes.cell(row=r, column=1, value=k).font = Font(name=FONT, bold=True)

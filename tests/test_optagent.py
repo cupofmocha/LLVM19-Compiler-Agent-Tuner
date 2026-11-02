@@ -11,8 +11,8 @@ import yaml  # noqa: E402
 
 import optagent  # noqa: E402  （同时把 tuning-agent 与 autotuner 加入 sys.path）
 from discover import Candidate, discover, parse_defaults, parse_help, values_for  # noqa: E402
-from screen import (CHANGED, EFFECTIVE, FAILED, NO_EFFECT, NOT_SCREENED, SAME, UNSAFE, group_test, pack,  # noqa: E402
-                    plan, screen_within)
+from screen import (CHANGED, EFFECTIVE, FAILED, INTERRUPTED, KILLED, NO_EFFECT, NOT_SCREENED, SAME, UNSAFE,  # noqa: E402
+                    group_test, pack, plan, screen_within)
 
 CFG = yaml.safe_load((HERE / "discovery.yaml").read_text())
 HELP = """\
@@ -96,6 +96,18 @@ class ScreenTest(unittest.TestCase):
         self.assertEqual({c for c, v in result.items() if v == UNSAFE}, unsafe)
         self.assertEqual(sum(v == NO_EFFECT for v in result.values()), 56)
         self.assertLess(compiles, len(items))  # 比逐个编译少
+
+    def test_killed_compile_is_not_unsafe(self):
+        items = self.items(10)
+        killed = items[3]
+        build = lambda group: KILLED if killed in group else SAME  # noqa: E731
+        grouped, _ = group_test(items, build, batch=4, workers=1)
+        group = next(g for g in pack(items, 4) if killed in g)
+        self.assertEqual({grouped[c] for c in group}, {INTERRUPTED})  # 整组没有结论，不拆分、不判 unsafe
+        self.assertNotIn(UNSAFE, grouped.values())
+        single, _ = screen_within(items, build, workers=1, deadline=1e9, estimate=1)
+        self.assertEqual(single[killed], INTERRUPTED)
+        self.assertEqual(sum(v == NO_EFFECT for v in single.values()), 9)
 
 
     def test_individual_screening_is_exact_when_options_cancel(self):
