@@ -1,0 +1,93 @@
+{
+ "kernel": "flash_fwd_hdim160_fp16_sm80",
+ "flags": {
+  "opt": [
+   "--inline-threshold=14400",
+   "--slp-max-reg-size=512"
+  ],
+  "llc": [],
+  "ptxas": []
+ },
+ "plugin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-pass-plugin/libFAPasses.so",
+ "reference": {
+  "tuned": {
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/LLVM19_kernel_results/flash_fwd_hdim160_fp16_sm80/search/reports/flash_fwd_hdim160_fp16_sm80/b40dda7b30d2/recommended.cubin",
+   "sha": "690e26d339c75bee8adb17db570cdde9fa9b9d322ce40250f058c3fb33bbad63",
+   "instructions": 11056,
+   "sts16": 36,
+   "sts": 228,
+   "stg128": 87,
+   "stg": 125,
+   "spill_ld": 26,
+   "spill_st": 28,
+   "stack": 56
+  },
+  "nvcc": {
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_fwd_hdim160_fp16_sm80/nvcc.cubin",
+   "sha": "aa4ec54ab5709790282e05bbe7b98dc674045c128c392874a86be3a9dca632ae",
+   "instructions": 10520,
+   "sts16": 0,
+   "sts": 193,
+   "stg128": 80,
+   "stg": 96,
+   "spill_ld": 26,
+   "spill_st": 21,
+   "stack": 80
+  },
+  "lsv+slp": {
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_fwd_hdim160_fp16_sm80/pipelines/4b36a12350596157.cubin",
+   "sha": "1f52310d9350afdc592e12e878616ccd148b1d614cc599899c3aaa626728c4a0",
+   "seconds": 0.0,
+   "instructions": 11040,
+   "sts16": 36,
+   "sts": 228,
+   "stg128": 87,
+   "stg": 130,
+   "spill_ld": 26,
+   "spill_st": 28,
+   "stack": 56
+  }
+ },
+ "candidates": [
+  {
+   "name": "late:all+sink+merge",
+   "pipeline": "fa-smem-align,annotation2metadata,forceattrs,function(nvvm-reflect,nvvm-intr-range),inferattrs,coro-early,function<eager-inv>(ee-instrument<>,lower-expect,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,sroa<modify-cfg>,early-cse<>,callsite-splitting),openmp-opt,ipsccp,called-value-propagation,globalopt,function<eager-inv>(mem2reg,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>),always-inline,require<globals-aa>,function(invalidate<aa>),require<profile-summary>,cgscc(devirt<4>(inline,function-attrs<skip-non-recursive-function-attrs>,argpromotion,openmp-opt-cgscc,function<eager-inv;no-rerun>(sroa<modify-cfg>,early-cse<memssa>,speculative-execution<only-if-divergent-target>,jump-threading,correlated-propagation,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,aggressive-instcombine,libcalls-shrinkwrap,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,reassociate,constraint-elimination,loop-mssa(loop-instsimplify,loop-simplifycfg,licm<no-allowspeculation>,loop-rotate<header-duplication;no-prepare-for-lto>,licm<allowspeculation>,simple-loop-unswitch<nontrivial;trivial>),simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop(loop-idiom,indvars,simple-loop-unswitch<nontrivial;trivial>,loop-deletion,loop-unroll-full),sroa<modify-cfg>,vector-combine,mldst-motion<no-split-footer-bb>,gvn<>,sccp,bdce,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,jump-threading,correlated-propagation,adce,memcpyopt,dse,move-auto-init,loop-mssa(licm<allowspeculation>),coro-elide,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>),function-attrs,function(require<should-not-run-function-passes>),coro-split)),deadargelim,coro-cleanup,globalopt,globaldce,elim-avail-extern,rpo-function-attrs,recompute-globalsaa,function<eager-inv>(float2int,lower-constant-intrinsics,chr,loop(loop-rotate<header-duplication;no-prepare-for-lto>,loop-deletion),loop-distribute,inject-tli-mappings,loop-vectorize<no-interleave-forced-only;no-vectorize-forced-only;>,infer-alignment,loop-load-elim,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;forward-switch-cond;switch-range-to-icmp;switch-to-lookup;no-keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,vector-combine,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-unroll<O3>,transform-warning,sroa<preserve-cfg>,infer-alignment,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-mssa(licm<allowspeculation>),alignment-from-assumptions,loop-sink,instsimplify,div-rem-pairs,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;speculate-unpredictables>),globaldce,constmerge,cg-profile,rel-lookup-table-converter,function(annotation-remarks),function(fa-phi-sink,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer),verify",
+   "opt_flags": [
+    "--inline-threshold=14400",
+    "--slp-max-reg-size=512",
+    "-load-pass-plugin=/home/drf/flash-attention-llvm/llvm-experiment/fa-pass-plugin/libFAPasses.so"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_fwd_hdim160_fp16_sm80/pass-plugin/d569378542c0/cf6bdffdb4f40b51.cubin",
+   "sha": "3b7a548250a4ecffcc6758d5b8aeba5ee9daa8c7ce39ba2d7b4acbe5314c5974",
+   "seconds": 37.6,
+   "instructions": 10704,
+   "sts16": 0,
+   "sts": 185,
+   "stg128": 100,
+   "stg": 120,
+   "spill_ld": 23,
+   "spill_st": 34,
+   "stack": 64
+  },
+  {
+   "name": "late:all+ifcvt+sink+merge",
+   "pipeline": "fa-smem-align,annotation2metadata,forceattrs,function(nvvm-reflect,nvvm-intr-range),inferattrs,coro-early,function<eager-inv>(ee-instrument<>,lower-expect,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,sroa<modify-cfg>,early-cse<>,callsite-splitting),openmp-opt,ipsccp,called-value-propagation,globalopt,function<eager-inv>(mem2reg,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>),always-inline,require<globals-aa>,function(invalidate<aa>),require<profile-summary>,cgscc(devirt<4>(inline,function-attrs<skip-non-recursive-function-attrs>,argpromotion,openmp-opt-cgscc,function<eager-inv;no-rerun>(sroa<modify-cfg>,early-cse<memssa>,speculative-execution<only-if-divergent-target>,jump-threading,correlated-propagation,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,aggressive-instcombine,libcalls-shrinkwrap,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,reassociate,constraint-elimination,loop-mssa(loop-instsimplify,loop-simplifycfg,licm<no-allowspeculation>,loop-rotate<header-duplication;no-prepare-for-lto>,licm<allowspeculation>,simple-loop-unswitch<nontrivial;trivial>),simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop(loop-idiom,indvars,simple-loop-unswitch<nontrivial;trivial>,loop-deletion,loop-unroll-full),sroa<modify-cfg>,vector-combine,mldst-motion<no-split-footer-bb>,gvn<>,sccp,bdce,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,jump-threading,correlated-propagation,adce,memcpyopt,dse,move-auto-init,loop-mssa(licm<allowspeculation>),coro-elide,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>),function-attrs,function(require<should-not-run-function-passes>),coro-split)),deadargelim,coro-cleanup,globalopt,globaldce,elim-avail-extern,rpo-function-attrs,recompute-globalsaa,function<eager-inv>(float2int,lower-constant-intrinsics,chr,loop(loop-rotate<header-duplication;no-prepare-for-lto>,loop-deletion),loop-distribute,inject-tli-mappings,loop-vectorize<no-interleave-forced-only;no-vectorize-forced-only;>,infer-alignment,loop-load-elim,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;forward-switch-cond;switch-range-to-icmp;switch-to-lookup;no-keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,vector-combine,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-unroll<O3>,transform-warning,sroa<preserve-cfg>,infer-alignment,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-mssa(licm<allowspeculation>),alignment-from-assumptions,loop-sink,instsimplify,div-rem-pairs,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;speculate-unpredictables>),globaldce,constmerge,cg-profile,rel-lookup-table-converter,function(annotation-remarks),function(fa-if-convert,fa-phi-sink,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer),verify",
+   "opt_flags": [
+    "--inline-threshold=14400",
+    "--slp-max-reg-size=512",
+    "-load-pass-plugin=/home/drf/flash-attention-llvm/llvm-experiment/fa-pass-plugin/libFAPasses.so"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_fwd_hdim160_fp16_sm80/pass-plugin/d569378542c0/358c21e0a83cb62d.cubin",
+   "sha": "3b7a548250a4ecffcc6758d5b8aeba5ee9daa8c7ce39ba2d7b4acbe5314c5974",
+   "seconds": 37.5,
+   "instructions": 10704,
+   "sts16": 0,
+   "sts": 185,
+   "stg128": 100,
+   "stg": 120,
+   "spill_ld": 23,
+   "spill_st": 34,
+   "stack": 64
+  }
+ ]
+}

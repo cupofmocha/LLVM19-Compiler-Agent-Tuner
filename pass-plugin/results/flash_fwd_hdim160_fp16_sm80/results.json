@@ -1,0 +1,30 @@
+{
+ "kernel": "flash_fwd_hdim160_fp16_sm80",
+ "only": null,
+ "screen": {
+  "late:all": 1.007703707511272
+ },
+ "confirmed": {
+  "late:all": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0126666508552717,
+    "heldout_geomean": 1.0148053740361966,
+    "worst_workload": 1.0003302535047431
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0067 < 1.01",
+     "confirmation 1: held-out geomean 1.0057 < 1.01",
+     "confirmation 2: geomean 1.0066 < 1.01",
+     "confirmation 2: held-out geomean 1.0050 < 1.01"
+    ],
+    "geomean": 1.0066200116077182,
+    "heldout_geomean": 1.0053157834166861,
+    "worst_workload": 0.9948222716950049
+   }
+  }
+ }
+}

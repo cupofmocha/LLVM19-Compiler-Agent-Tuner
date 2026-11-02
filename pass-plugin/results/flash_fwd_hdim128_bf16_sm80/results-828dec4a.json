@@ -1,0 +1,68 @@
+{
+ "kernel": "flash_fwd_hdim128_bf16_sm80",
+ "only": "^late:all( |$)",
+ "screen": {
+  "late:all": 1.006420389872816,
+  "late:all list-ilp": 0.999993174570251,
+  "late:all list-hybrid": 0.9944329297356618,
+  "late:all list-burr": 0.996277926636483
+ },
+ "confirmed": {
+  "late:all": {
+   "vs_lsv": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0046 < 1.01",
+     "confirmation 1: held-out geomean 1.0051 < 1.01",
+     "confirmation 2: geomean 1.0059 < 1.01",
+     "confirmation 2: held-out geomean 1.0065 < 1.01"
+    ],
+    "geomean": 1.0052678642932795,
+    "heldout_geomean": 1.0057979819100595,
+    "worst_workload": 0.9961059348113052
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9977 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 128] causal=False 0.9515 < 0.98",
+     "confirmation 1: held-out geomean 0.9943 < 1.01",
+     "confirmation 2: geomean 0.9992 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 128] causal=False 0.9520 < 0.98",
+     "confirmation 2: held-out geomean 0.9956 < 1.01"
+    ],
+    "geomean": 0.9984805874592697,
+    "heldout_geomean": 0.9949462757719172,
+    "worst_workload": 0.9514883962033117
+   }
+  },
+  "late:all list-ilp": {
+   "vs_lsv": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0015 < 1.01",
+     "confirmation 1: held-out geomean 1.0032 < 1.01",
+     "confirmation 2: geomean 1.0001 < 1.01",
+     "confirmation 2: held-out geomean 1.0004 < 1.01"
+    ],
+    "geomean": 1.0007944833731628,
+    "heldout_geomean": 1.0018024599601176,
+    "worst_workload": 0.983108072560757
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9933 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 128] causal=False 0.9454 < 0.98",
+     "confirmation 1: held-out geomean 0.9907 < 1.01",
+     "confirmation 2: geomean 0.9933 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 128] causal=False 0.9524 < 0.98",
+     "confirmation 2: held-out geomean 0.9916 < 1.01"
+    ],
+    "geomean": 0.9933086022852404,
+    "heldout_geomean": 0.9911526784352986,
+    "worst_workload": 0.9454076108054034
+   }
+  }
+ }
+}

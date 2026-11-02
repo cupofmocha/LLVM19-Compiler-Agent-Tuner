@@ -74,9 +74,13 @@ fa-option-agent/
 ├── discover.py, screen.py    option discovery; compile-only screening
 ├── discovery.yaml            which options to consider, value rules, budgets
 ├── tests/                    no-GPU tests for the agent
+├── pipelines/                experiments beyond options: opt pass order (experiment.py; tree.py edits New PM
+│                         pipelines), per-kernel GPU times (kernel_times.py), Nsight Compute profiles (ncu_profile.py)
+├── pass-plugin/              opt pass plugin (libFAPasses.so) for the FA2 kernels and its experiments; see its README
 ├── LLVM19_kernel_results/    all runs (LLVM 19.1.3): <file>/ per kernel file (phase checkpoints, DISCOVERY.md,
 │                         RECOMMENDATION.md, knowledge bases), logs/, kernel_optimization.xlsx; experiment configs,
-│                         run_experiments.sh, compare.py → RESULTS.md, experiment results in results/<experiment>/
+│                         run_experiments.sh, compare.py → RESULTS.md, experiment results in results/<experiment>/;
+│                         pipeline-experiment/ and ncu/ for pipelines/
 ├── llvm18_kernel_results/    read-only archive of the LLVM 18.1.3 runs (same layout; experiments/ holds the
 │                         LLVM 18 experiments standard, exp1-ftz, exp2-nvccmath and their configs)
 └── autotuner/                build (build.py), FA-API evaluator (evaluate.py), project file (project-fa.yaml),
@@ -133,7 +137,7 @@ Outputs in `LLVM19_kernel_results/<file>/`:
 |---|---|
 | `DISCOVERY.md` | per-stage counts, every binary-changing candidate with its speedup alone, what was selected, unsafe candidates, options with no effect, the final result |
 | `RECOMMENDATION.md` | link to the tuning-agent report for the selected options (same format as `autotuner/fa.py`, plus an "Options tested" section) |
-| `*.json` | phase checkpoints; `timings.json` = wall time per phase |
+| `*.json` | phase checkpoints; `timings.json` = wall time per phase, plus (`reused`) the compile time taken from earlier runs' cache, as wall time |
 | `screen/`, `rank/`, `search/` | generated tuning-agent project files, knowledge bases, evaluator reports (`cache` links to `autotuner/state/cache`) |
 
 ## Test
@@ -142,6 +146,7 @@ Outputs in `LLVM19_kernel_results/<file>/`:
 autotuner/tuning-agent/.venv/bin/python -m pytest -q tests/                        # agent, no GPU, ~1 s
 autotuner/tuning-agent/.venv/bin/python -m pytest -q autotuner/tests/              # build/evaluator, no GPU
 (cd autotuner/tuning-agent && .venv/bin/python -m pytest -q tests/)                # search engine, ~20 s
+(cd pass-plugin && ./build.sh && python3 tests/test_plugin.py)                      # pass plugin, IR level
 ```
 
 The tests cover parsing of the option listings, the value rules (e.g. `--inlinehint-threshold` gets 5200, the

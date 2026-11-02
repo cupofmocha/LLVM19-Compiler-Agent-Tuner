@@ -1,0 +1,65 @@
+{
+ "kernel": "flash_fwd_hdim160_fp16_sm80",
+ "screen": {
+  "A-after-unroll:lsv+slp": 0.9974860302972102,
+  "B-before-licm:lsv+slp": 0.9967811575274221
+ },
+ "confirmed": {
+  "A-after-unroll:lsv+slp": {
+   "vs_tuned": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9978 < 1.01",
+     "confirmation 1: held-out geomean 0.9979 < 1.01",
+     "confirmation 2: geomean 0.9968 < 1.01",
+     "confirmation 2: held-out geomean 0.9964 < 1.01"
+    ],
+    "geomean": 0.9972962848413423,
+    "heldout_geomean": 0.9971626217478358,
+    "worst_workload": 0.988728539958079
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9929 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 160] causal=True 0.9639 < 0.98",
+     "confirmation 1: held-out geomean 0.9896 < 1.01",
+     "confirmation 2: geomean 0.9928 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 160] causal=True 0.9596 < 0.98",
+     "confirmation 2: held-out geomean 0.9898 < 1.01"
+    ],
+    "geomean": 0.9928368658853037,
+    "heldout_geomean": 0.989677285355802,
+    "worst_workload": 0.9596494903118943
+   }
+  },
+  "B-before-licm:lsv+slp": {
+   "vs_tuned": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9969 < 1.01",
+     "confirmation 1: held-out geomean 0.9966 < 1.01",
+     "confirmation 2: geomean 0.9962 < 1.01",
+     "confirmation 2: held-out geomean 0.9955 < 1.01"
+    ],
+    "geomean": 0.9965591978150619,
+    "heldout_geomean": 0.9960165271397852,
+    "worst_workload": 0.9894084901706255
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9936 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 160] causal=True 0.9676 < 0.98",
+     "confirmation 1: held-out geomean 0.9905 < 1.01",
+     "confirmation 2: geomean 0.9911 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 160] causal=True 0.9489 < 0.98",
+     "confirmation 2: held-out geomean 0.9870 < 1.01"
+    ],
+    "geomean": 0.9923305960249689,
+    "heldout_geomean": 0.9887331478304231,
+    "worst_workload": 0.9488662515579506
+   }
+  }
+ }
+}

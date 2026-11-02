@@ -1,0 +1,58 @@
+{
+ "kernel": "flash_bwd_hdim64_fp16_sm80",
+ "only": "^late:all\\+sink\\+merge( |$)",
+ "screen": {
+  "late:all+sink+merge": 1.0246752916688644,
+  "late:all+sink+merge list-ilp": 1.0237198195348123,
+  "late:all+sink+merge list-hybrid": 1.026242118329435,
+  "late:all+sink+merge list-burr": 1.023243535286795
+ },
+ "confirmed": {
+  "late:all+sink+merge list-hybrid": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0262261632183836,
+    "heldout_geomean": 1.0267166762957842,
+    "worst_workload": 1.002997315327752
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9943 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 64] causal=True 0.9601 < 0.98",
+     "confirmation 1: held-out geomean 0.9959 < 1.01",
+     "confirmation 2: geomean 0.9946 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 64] causal=True 0.9669 < 0.98",
+     "confirmation 2: held-out geomean 0.9965 < 1.01"
+    ],
+    "geomean": 0.9944956944656284,
+    "heldout_geomean": 0.9962102556347852,
+    "worst_workload": 0.9600528518128147
+   }
+  },
+  "late:all+sink+merge": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.027285248776033,
+    "heldout_geomean": 1.0282319195002942,
+    "worst_workload": 0.9972859977267272
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9969 < 1.01",
+     "confirmation 1: shape [2, 513, 769, 8, 64] causal=True 0.9784 < 0.98",
+     "confirmation 1: held-out geomean 0.9981 < 1.01",
+     "confirmation 2: geomean 0.9956 < 1.01",
+     "confirmation 2: shape [2, 513, 769, 8, 64] causal=True 0.9777 < 0.98",
+     "confirmation 2: held-out geomean 0.9981 < 1.01"
+    ],
+    "geomean": 0.9962406137831554,
+    "heldout_geomean": 0.9981092893441821,
+    "worst_workload": 0.9776807033003001
+   }
+  }
+ }
+}

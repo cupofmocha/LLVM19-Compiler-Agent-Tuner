@@ -1,0 +1,88 @@
+{
+ "kernel": "flash_fwd_hdim128_bf16_sm80",
+ "set": "regs",
+ "only": "^(O3|lsv\\+slp)/ptr32( (sched4reg|hybrid|ilp))?$",
+ "screen": {
+  "O3/ptr32": 1.0047732083433756,
+  "lsv+slp/ptr32": 1.0030197547118918,
+  "O3/ptr32 sched4reg": 0.9947944466628733,
+  "O3/ptr32 hybrid": 0.9992281940903353,
+  "O3/ptr32 ilp": 1.0028960874433028,
+  "lsv+slp/ptr32 sched4reg": 0.9987956466029368,
+  "lsv+slp/ptr32 hybrid": 0.999968341672303,
+  "lsv+slp/ptr32 ilp": 1.000772882162356
+ },
+ "confirmed": {
+  "O3/ptr32": {
+   "vs_tuned": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0119698985976626,
+    "heldout_geomean": 1.0154405604100547,
+    "worst_workload": 0.9997678989955924
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9995 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 128] causal=False 0.9588 < 0.98",
+     "confirmation 1: held-out geomean 1.0001 < 1.01",
+     "confirmation 2: geomean 0.9993 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 128] causal=False 0.9482 < 0.98",
+     "confirmation 2: held-out geomean 0.9985 < 1.01"
+    ],
+    "geomean": 0.9994167203778346,
+    "heldout_geomean": 0.9993204930316177,
+    "worst_workload": 0.9481818043274327
+   }
+  },
+  "lsv+slp/ptr32": {
+   "vs_tuned": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0133889796217859,
+    "heldout_geomean": 1.017425730697862,
+    "worst_workload": 0.9984122069012905
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0025 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 128] causal=False 0.9536 < 0.98",
+     "confirmation 1: held-out geomean 1.0038 < 1.01",
+     "confirmation 2: geomean 1.0026 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 128] causal=False 0.9478 < 0.98",
+     "confirmation 2: held-out geomean 1.0033 < 1.01"
+    ],
+    "geomean": 1.002588796666224,
+    "heldout_geomean": 1.003580969166982,
+    "worst_workload": 0.9478244714456646
+   }
+  },
+  "O3/ptr32 ilp": {
+   "vs_tuned": {
+    "passed": false,
+    "reasons": [
+     "confirmation 2: geomean 1.0099 < 1.01"
+    ],
+    "geomean": 1.0102293215720723,
+    "heldout_geomean": 1.0128419225988394,
+    "worst_workload": 0.9935558141676063
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9984 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 128] causal=False 0.9535 < 0.98",
+     "confirmation 1: held-out geomean 0.9984 < 1.01",
+     "confirmation 2: geomean 0.9985 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 128] causal=False 0.9475 < 0.98",
+     "confirmation 2: held-out geomean 0.9984 < 1.01"
+    ],
+    "geomean": 0.998486378895526,
+    "heldout_geomean": 0.998382830137283,
+    "worst_workload": 0.947542214646448
+   }
+  }
+ }
+}

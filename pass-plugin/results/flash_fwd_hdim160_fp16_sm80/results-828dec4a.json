@@ -1,0 +1,55 @@
+{
+ "kernel": "flash_fwd_hdim160_fp16_sm80",
+ "only": "^late:all( |$)",
+ "screen": {
+  "late:all": 1.0093228543466013,
+  "late:all list-ilp": 1.007519194802012,
+  "late:all list-hybrid": 1.008609923898008,
+  "late:all list-burr": 1.0086033135949484
+ },
+ "confirmed": {
+  "late:all": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.012246219467911,
+    "heldout_geomean": 1.0140842749970336,
+    "worst_workload": 0.9936729291462798
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0043 < 1.01",
+     "confirmation 1: held-out geomean 1.0027 < 1.01",
+     "confirmation 2: geomean 1.0056 < 1.01",
+     "confirmation 2: held-out geomean 1.0043 < 1.01"
+    ],
+    "geomean": 1.0049699430537224,
+    "heldout_geomean": 1.0035194609856728,
+    "worst_workload": 0.9843043912024237
+   }
+  },
+  "late:all list-hybrid": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0114308317280103,
+    "heldout_geomean": 1.0130398662119917,
+    "worst_workload": 0.993772562384839
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0054 < 1.01",
+     "confirmation 1: held-out geomean 1.0040 < 1.01",
+     "confirmation 2: geomean 1.0040 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 160] causal=True 0.9791 < 0.98",
+     "confirmation 2: held-out geomean 1.0019 < 1.01"
+    ],
+    "geomean": 1.004656847638624,
+    "heldout_geomean": 1.0029295854645195,
+    "worst_workload": 0.9790649555807432
+   }
+  }
+ }
+}

@@ -1,0 +1,1701 @@
+{
+ "kernel": "flash_bwd_hdim64_fp16_sm80",
+ "flags": {
+  "opt": [
+   "--inline-threshold=3600",
+   "--slp-max-vf=1"
+  ],
+  "llc": [],
+  "ptxas": []
+ },
+ "reference": {
+  "tuned": {
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/LLVM19_kernel_results/flash_bwd_hdim64_fp16_sm80/search/reports/flash_bwd_hdim64_fp16_sm80/840ffd7d1298/recommended.cubin",
+   "sha": "41f03f7b31fe5d89375a59219a32d64a35ced309fd3ccec149a199492dd15299",
+   "instructions": 20256,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 377,
+   "spill_st": 228,
+   "stack": 832
+  },
+  "nvcc": {
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/nvcc.cubin",
+   "sha": "2170aae0594aaae74c7a21854800c8fae44e5b84c38fbe9d80bb4cfcdc687427",
+   "instructions": 16664,
+   "sts16": 0,
+   "sts": 756,
+   "stg128": 102,
+   "stg": 162,
+   "spill_ld": 82,
+   "spill_st": 74,
+   "stack": 296
+  }
+ },
+ "candidates": [
+  {
+   "name": "O3",
+   "pipeline": "annotation2metadata,forceattrs,function(nvvm-reflect,nvvm-intr-range),inferattrs,coro-early,function<eager-inv>(ee-instrument<>,lower-expect,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,sroa<modify-cfg>,early-cse<>,callsite-splitting),openmp-opt,ipsccp,called-value-propagation,globalopt,function<eager-inv>(mem2reg,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>),always-inline,require<globals-aa>,function(invalidate<aa>),require<profile-summary>,cgscc(devirt<4>(inline,function-attrs<skip-non-recursive-function-attrs>,argpromotion,openmp-opt-cgscc,function<eager-inv;no-rerun>(sroa<modify-cfg>,early-cse<memssa>,speculative-execution<only-if-divergent-target>,jump-threading,correlated-propagation,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,aggressive-instcombine,libcalls-shrinkwrap,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,reassociate,constraint-elimination,loop-mssa(loop-instsimplify,loop-simplifycfg,licm<no-allowspeculation>,loop-rotate<header-duplication;no-prepare-for-lto>,licm<allowspeculation>,simple-loop-unswitch<nontrivial;trivial>),simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop(loop-idiom,indvars,simple-loop-unswitch<nontrivial;trivial>,loop-deletion,loop-unroll-full),sroa<modify-cfg>,vector-combine,mldst-motion<no-split-footer-bb>,gvn<>,sccp,bdce,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,jump-threading,correlated-propagation,adce,memcpyopt,dse,move-auto-init,loop-mssa(licm<allowspeculation>),coro-elide,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>),function-attrs,function(require<should-not-run-function-passes>),coro-split)),deadargelim,coro-cleanup,globalopt,globaldce,elim-avail-extern,rpo-function-attrs,recompute-globalsaa,function<eager-inv>(float2int,lower-constant-intrinsics,chr,loop(loop-rotate<header-duplication;no-prepare-for-lto>,loop-deletion),loop-distribute,inject-tli-mappings,loop-vectorize<no-interleave-forced-only;no-vectorize-forced-only;>,infer-alignment,loop-load-elim,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;forward-switch-cond;switch-range-to-icmp;switch-to-lookup;no-keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,slp-vectorizer,vector-combine,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-unroll<O3>,transform-warning,sroa<preserve-cfg>,infer-alignment,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-mssa(licm<allowspeculation>),alignment-from-assumptions,loop-sink,instsimplify,div-rem-pairs,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;speculate-unpredictables>),globaldce,constmerge,cg-profile,rel-lookup-table-converter,function(annotation-remarks),verify",
+   "opt_flags": [
+    "--inline-threshold=3600",
+    "--slp-max-vf=1"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/a6080612c79b9523.cubin",
+   "sha": "41f03f7b31fe5d89375a59219a32d64a35ced309fd3ccec149a199492dd15299",
+   "seconds": 0.0,
+   "instructions": 20256,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 377,
+   "spill_st": 228,
+   "stack": 832
+  },
+  {
+   "name": "lsv+slp",
+   "pipeline": "annotation2metadata,forceattrs,function(nvvm-reflect,nvvm-intr-range),inferattrs,coro-early,function<eager-inv>(ee-instrument<>,lower-expect,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,sroa<modify-cfg>,early-cse<>,callsite-splitting),openmp-opt,ipsccp,called-value-propagation,globalopt,function<eager-inv>(mem2reg,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>),always-inline,require<globals-aa>,function(invalidate<aa>),require<profile-summary>,cgscc(devirt<4>(inline,function-attrs<skip-non-recursive-function-attrs>,argpromotion,openmp-opt-cgscc,function<eager-inv;no-rerun>(sroa<modify-cfg>,early-cse<memssa>,speculative-execution<only-if-divergent-target>,jump-threading,correlated-propagation,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,aggressive-instcombine,libcalls-shrinkwrap,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,reassociate,constraint-elimination,loop-mssa(loop-instsimplify,loop-simplifycfg,licm<no-allowspeculation>,loop-rotate<header-duplication;no-prepare-for-lto>,licm<allowspeculation>,simple-loop-unswitch<nontrivial;trivial>),simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop(loop-idiom,indvars,simple-loop-unswitch<nontrivial;trivial>,loop-deletion,loop-unroll-full),sroa<modify-cfg>,vector-combine,mldst-motion<no-split-footer-bb>,gvn<>,sccp,bdce,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,jump-threading,correlated-propagation,adce,memcpyopt,dse,move-auto-init,loop-mssa(licm<allowspeculation>),coro-elide,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>),function-attrs,function(require<should-not-run-function-passes>),coro-split)),deadargelim,coro-cleanup,globalopt,globaldce,elim-avail-extern,rpo-function-attrs,recompute-globalsaa,function<eager-inv>(float2int,lower-constant-intrinsics,chr,loop(loop-rotate<header-duplication;no-prepare-for-lto>,loop-deletion),loop-distribute,inject-tli-mappings,loop-vectorize<no-interleave-forced-only;no-vectorize-forced-only;>,infer-alignment,loop-load-elim,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;forward-switch-cond;switch-range-to-icmp;switch-to-lookup;no-keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,vector-combine,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-unroll<O3>,transform-warning,sroa<preserve-cfg>,infer-alignment,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-mssa(licm<allowspeculation>),alignment-from-assumptions,loop-sink,instsimplify,div-rem-pairs,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;speculate-unpredictables>),globaldce,constmerge,cg-profile,rel-lookup-table-converter,function(annotation-remarks),function(load-store-vectorizer,slp-vectorizer),verify",
+   "opt_flags": [
+    "--inline-threshold=3600"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/82252ffe382635b9.cubin",
+   "sha": "90ec5be978ad69c846a79074e70bbffd732c5829ad64c2996b9128d0c63ba4ef",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 238,
+   "spill_st": 171,
+   "stack": 624
+  },
+  {
+   "name": "O3/ptr32",
+   "pipeline": "annotation2metadata,forceattrs,function(nvvm-reflect,nvvm-intr-range),inferattrs,coro-early,function<eager-inv>(ee-instrument<>,lower-expect,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,sroa<modify-cfg>,early-cse<>,callsite-splitting),openmp-opt,ipsccp,called-value-propagation,globalopt,function<eager-inv>(mem2reg,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>),always-inline,require<globals-aa>,function(invalidate<aa>),require<profile-summary>,cgscc(devirt<4>(inline,function-attrs<skip-non-recursive-function-attrs>,argpromotion,openmp-opt-cgscc,function<eager-inv;no-rerun>(sroa<modify-cfg>,early-cse<memssa>,speculative-execution<only-if-divergent-target>,jump-threading,correlated-propagation,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,aggressive-instcombine,libcalls-shrinkwrap,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,reassociate,constraint-elimination,loop-mssa(loop-instsimplify,loop-simplifycfg,licm<no-allowspeculation>,loop-rotate<header-duplication;no-prepare-for-lto>,licm<allowspeculation>,simple-loop-unswitch<nontrivial;trivial>),simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop(loop-idiom,indvars,simple-loop-unswitch<nontrivial;trivial>,loop-deletion,loop-unroll-full),sroa<modify-cfg>,vector-combine,mldst-motion<no-split-footer-bb>,gvn<>,sccp,bdce,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,jump-threading,correlated-propagation,adce,memcpyopt,dse,move-auto-init,loop-mssa(licm<allowspeculation>),coro-elide,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>),function-attrs,function(require<should-not-run-function-passes>),coro-split)),deadargelim,coro-cleanup,globalopt,globaldce,elim-avail-extern,rpo-function-attrs,recompute-globalsaa,function<eager-inv>(float2int,lower-constant-intrinsics,chr,loop(loop-rotate<header-duplication;no-prepare-for-lto>,loop-deletion),loop-distribute,inject-tli-mappings,loop-vectorize<no-interleave-forced-only;no-vectorize-forced-only;>,infer-alignment,loop-load-elim,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;forward-switch-cond;switch-range-to-icmp;switch-to-lookup;no-keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,slp-vectorizer,vector-combine,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-unroll<O3>,transform-warning,sroa<preserve-cfg>,infer-alignment,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-mssa(licm<allowspeculation>),alignment-from-assumptions,loop-sink,instsimplify,div-rem-pairs,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;speculate-unpredictables>),globaldce,constmerge,cg-profile,rel-lookup-table-converter,function(annotation-remarks),verify",
+   "opt_flags": [
+    "--inline-threshold=3600",
+    "--slp-max-vf=1",
+    "--nvptx-short-ptr"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/6c0153fc74431761.cubin",
+   "sha": "0bc1ed0404de89772ae6d8ec1be200939e7d34beaea118b23477d5dbb8770b36",
+   "seconds": 0.0,
+   "instructions": 17728,
+   "sts16": 104,
+   "sts": 828,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 63,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32",
+   "pipeline": "annotation2metadata,forceattrs,function(nvvm-reflect,nvvm-intr-range),inferattrs,coro-early,function<eager-inv>(ee-instrument<>,lower-expect,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;no-switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,sroa<modify-cfg>,early-cse<>,callsite-splitting),openmp-opt,ipsccp,called-value-propagation,globalopt,function<eager-inv>(mem2reg,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>),always-inline,require<globals-aa>,function(invalidate<aa>),require<profile-summary>,cgscc(devirt<4>(inline,function-attrs<skip-non-recursive-function-attrs>,argpromotion,openmp-opt-cgscc,function<eager-inv;no-rerun>(sroa<modify-cfg>,early-cse<memssa>,speculative-execution<only-if-divergent-target>,jump-threading,correlated-propagation,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,aggressive-instcombine,libcalls-shrinkwrap,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,reassociate,constraint-elimination,loop-mssa(loop-instsimplify,loop-simplifycfg,licm<no-allowspeculation>,loop-rotate<header-duplication;no-prepare-for-lto>,licm<allowspeculation>,simple-loop-unswitch<nontrivial;trivial>),simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop(loop-idiom,indvars,simple-loop-unswitch<nontrivial;trivial>,loop-deletion,loop-unroll-full),sroa<modify-cfg>,vector-combine,mldst-motion<no-split-footer-bb>,gvn<>,sccp,bdce,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,jump-threading,correlated-propagation,adce,memcpyopt,dse,move-auto-init,loop-mssa(licm<allowspeculation>),coro-elide,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>),function-attrs,function(require<should-not-run-function-passes>),coro-split)),deadargelim,coro-cleanup,globalopt,globaldce,elim-avail-extern,rpo-function-attrs,recompute-globalsaa,function<eager-inv>(float2int,lower-constant-intrinsics,chr,loop(loop-rotate<header-duplication;no-prepare-for-lto>,loop-deletion),loop-distribute,inject-tli-mappings,loop-vectorize<no-interleave-forced-only;no-vectorize-forced-only;>,infer-alignment,loop-load-elim,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,simplifycfg<bonus-inst-threshold=1;forward-switch-cond;switch-range-to-icmp;switch-to-lookup;no-keep-loops;hoist-common-insts;sink-common-insts;speculate-blocks;simplify-cond-branch;no-speculate-unpredictables>,vector-combine,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-unroll<O3>,transform-warning,sroa<preserve-cfg>,infer-alignment,instcombine<max-iterations=1;no-use-loop-info;no-verify-fixpoint>,loop-mssa(licm<allowspeculation>),alignment-from-assumptions,loop-sink,instsimplify,div-rem-pairs,tailcallelim,simplifycfg<bonus-inst-threshold=1;no-forward-switch-cond;switch-range-to-icmp;no-switch-to-lookup;keep-loops;no-hoist-common-insts;no-sink-common-insts;speculate-blocks;simplify-cond-branch;speculate-unpredictables>),globaldce,constmerge,cg-profile,rel-lookup-table-converter,function(annotation-remarks),function(load-store-vectorizer,slp-vectorizer),verify",
+   "opt_flags": [
+    "--inline-threshold=3600",
+    "--nvptx-short-ptr"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/6c6f4693be76fa0f.cubin",
+   "sha": "42f5605a1ac24d5625b1ebd56d0e602c4bc4c6d9eb1a43a67bc4d11896811ed3",
+   "seconds": 0.0,
+   "instructions": 17528,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 62,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "O3 rul0",
+   "base": "O3",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/057ca26425d79532.cubin",
+   "sha": "41f03f7b31fe5d89375a59219a32d64a35ced309fd3ccec149a199492dd15299",
+   "seconds": 0.0,
+   "instructions": 20256,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 377,
+   "spill_st": 228,
+   "stack": 832
+  },
+  {
+   "name": "O3 rul2",
+   "base": "O3",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/2587330bcde03a42.cubin",
+   "sha": "41f03f7b31fe5d89375a59219a32d64a35ced309fd3ccec149a199492dd15299",
+   "seconds": 0.0,
+   "instructions": 20256,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 377,
+   "spill_st": 228,
+   "stack": 832
+  },
+  {
+   "name": "O3 rul8",
+   "base": "O3",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/29ec30494ce3006d.cubin",
+   "sha": "e741e949342009f4f27473cadd7be9c68a97cb2c85ff8837ed8a05f255ae1e82",
+   "seconds": 0.0,
+   "instructions": 20248,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 377,
+   "spill_st": 228,
+   "stack": 832
+  },
+  {
+   "name": "O3 rul10",
+   "base": "O3",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/d58e8811c61b5ec4.cubin",
+   "sha": "e741e949342009f4f27473cadd7be9c68a97cb2c85ff8837ed8a05f255ae1e82",
+   "seconds": 0.0,
+   "instructions": 20248,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 377,
+   "spill_st": 228,
+   "stack": 832
+  },
+  {
+   "name": "O3 sched4reg",
+   "base": "O3",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/0cdbc615cda92429.cubin",
+   "sha": "36465114e9e07b81704fcb9e71a850c2e6a361e83d66533a301b89cfbbcdbfbc",
+   "seconds": 0.0,
+   "instructions": 20072,
+   "sts16": 1000,
+   "sts": 1276,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 357,
+   "spill_st": 239,
+   "stack": 880
+  },
+  {
+   "name": "O3 sched4reg rul0",
+   "base": "O3",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/a4f8be286e2dd8fa.cubin",
+   "sha": "36465114e9e07b81704fcb9e71a850c2e6a361e83d66533a301b89cfbbcdbfbc",
+   "seconds": 0.0,
+   "instructions": 20072,
+   "sts16": 1000,
+   "sts": 1276,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 357,
+   "spill_st": 239,
+   "stack": 880
+  },
+  {
+   "name": "O3 sched4reg rul2",
+   "base": "O3",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/9a93b84acc752d1b.cubin",
+   "sha": "36465114e9e07b81704fcb9e71a850c2e6a361e83d66533a301b89cfbbcdbfbc",
+   "seconds": 0.0,
+   "instructions": 20072,
+   "sts16": 1000,
+   "sts": 1276,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 357,
+   "spill_st": 239,
+   "stack": 880
+  },
+  {
+   "name": "O3 sched4reg rul8",
+   "base": "O3",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/30065120ffa4c7d6.cubin",
+   "sha": "36465114e9e07b81704fcb9e71a850c2e6a361e83d66533a301b89cfbbcdbfbc",
+   "seconds": 0.0,
+   "instructions": 20072,
+   "sts16": 1000,
+   "sts": 1276,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 357,
+   "spill_st": 239,
+   "stack": 880
+  },
+  {
+   "name": "O3 sched4reg rul10",
+   "base": "O3",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/838f910740bf3f52.cubin",
+   "sha": "36465114e9e07b81704fcb9e71a850c2e6a361e83d66533a301b89cfbbcdbfbc",
+   "seconds": 0.0,
+   "instructions": 20072,
+   "sts16": 1000,
+   "sts": 1276,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 357,
+   "spill_st": 239,
+   "stack": 880
+  },
+  {
+   "name": "O3 hybrid",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/6c94b5a74198830b.cubin",
+   "sha": "818a5a4c9c2fb76cb9f7556053425cf8b82fd29954bc529a9fb77ee722041b34",
+   "seconds": 0.0,
+   "instructions": 20016,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 361,
+   "spill_st": 242,
+   "stack": 904
+  },
+  {
+   "name": "O3 hybrid rul0",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/92d1dee8d0384e21.cubin",
+   "sha": "818a5a4c9c2fb76cb9f7556053425cf8b82fd29954bc529a9fb77ee722041b34",
+   "seconds": 0.0,
+   "instructions": 20016,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 361,
+   "spill_st": 242,
+   "stack": 904
+  },
+  {
+   "name": "O3 hybrid rul2",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/256f297c878b4916.cubin",
+   "sha": "818a5a4c9c2fb76cb9f7556053425cf8b82fd29954bc529a9fb77ee722041b34",
+   "seconds": 0.0,
+   "instructions": 20016,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 361,
+   "spill_st": 242,
+   "stack": 904
+  },
+  {
+   "name": "O3 hybrid rul8",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/85f07201f45a05bc.cubin",
+   "sha": "818a5a4c9c2fb76cb9f7556053425cf8b82fd29954bc529a9fb77ee722041b34",
+   "seconds": 0.0,
+   "instructions": 20016,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 361,
+   "spill_st": 242,
+   "stack": 904
+  },
+  {
+   "name": "O3 hybrid rul10",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/ba69607567932861.cubin",
+   "sha": "818a5a4c9c2fb76cb9f7556053425cf8b82fd29954bc529a9fb77ee722041b34",
+   "seconds": 0.1,
+   "instructions": 20016,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 361,
+   "spill_st": 242,
+   "stack": 904
+  },
+  {
+   "name": "O3 ilp",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/37bbbf13d788278e.cubin",
+   "sha": "49a085b7b717ad5f9c1ad24f0d3cbf13952e801e3ea8c096a04b24acb8e718ee",
+   "seconds": 0.0,
+   "instructions": 20144,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 350,
+   "spill_st": 238,
+   "stack": 880
+  },
+  {
+   "name": "O3 ilp rul0",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/4d0374b58f68e1d6.cubin",
+   "sha": "49a085b7b717ad5f9c1ad24f0d3cbf13952e801e3ea8c096a04b24acb8e718ee",
+   "seconds": 0.0,
+   "instructions": 20144,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 350,
+   "spill_st": 238,
+   "stack": 880
+  },
+  {
+   "name": "O3 ilp rul2",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/85e0ee7b8af60f63.cubin",
+   "sha": "49a085b7b717ad5f9c1ad24f0d3cbf13952e801e3ea8c096a04b24acb8e718ee",
+   "seconds": 0.0,
+   "instructions": 20144,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 350,
+   "spill_st": 238,
+   "stack": 880
+  },
+  {
+   "name": "O3 ilp rul8",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/ac64cab6e5ad7df0.cubin",
+   "sha": "49a085b7b717ad5f9c1ad24f0d3cbf13952e801e3ea8c096a04b24acb8e718ee",
+   "seconds": 0.0,
+   "instructions": 20144,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 350,
+   "spill_st": 238,
+   "stack": 880
+  },
+  {
+   "name": "O3 ilp rul10",
+   "base": "O3",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/5e6b1cd249200a4b.cubin",
+   "sha": "49a085b7b717ad5f9c1ad24f0d3cbf13952e801e3ea8c096a04b24acb8e718ee",
+   "seconds": 0.0,
+   "instructions": 20144,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 350,
+   "spill_st": 238,
+   "stack": 880
+  },
+  {
+   "name": "lsv+slp rul0",
+   "base": "lsv+slp",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/3278427510e26376.cubin",
+   "sha": "90ec5be978ad69c846a79074e70bbffd732c5829ad64c2996b9128d0c63ba4ef",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 238,
+   "spill_st": 171,
+   "stack": 624
+  },
+  {
+   "name": "lsv+slp rul2",
+   "base": "lsv+slp",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/b29eee9f0b5fd2f0.cubin",
+   "sha": "90ec5be978ad69c846a79074e70bbffd732c5829ad64c2996b9128d0c63ba4ef",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 238,
+   "spill_st": 171,
+   "stack": 624
+  },
+  {
+   "name": "lsv+slp rul8",
+   "base": "lsv+slp",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/702059055b9e4c0e.cubin",
+   "sha": "5e5161eaac08de80f483a39ed3f5a779addf5b294c8cfc9de6c429df22cdfe6f",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 238,
+   "spill_st": 171,
+   "stack": 624
+  },
+  {
+   "name": "lsv+slp rul10",
+   "base": "lsv+slp",
+   "llc_flags": [],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/f456cc0441faa54c.cubin",
+   "sha": "5e5161eaac08de80f483a39ed3f5a779addf5b294c8cfc9de6c429df22cdfe6f",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 238,
+   "spill_st": 171,
+   "stack": 624
+  },
+  {
+   "name": "lsv+slp sched4reg",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/bdced92ed908cc24.cubin",
+   "sha": "47565dc152d891f4d7f806e3efea2749ad87505861aa5cef5df85b0bd10c72c9",
+   "seconds": 0.0,
+   "instructions": 18792,
+   "sts16": 110,
+   "sts": 831,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 254,
+   "spill_st": 163,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp sched4reg rul0",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/91b65bf9f629ddd9.cubin",
+   "sha": "47565dc152d891f4d7f806e3efea2749ad87505861aa5cef5df85b0bd10c72c9",
+   "seconds": 0.0,
+   "instructions": 18792,
+   "sts16": 110,
+   "sts": 831,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 254,
+   "spill_st": 163,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp sched4reg rul2",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/2c773199698dafe7.cubin",
+   "sha": "47565dc152d891f4d7f806e3efea2749ad87505861aa5cef5df85b0bd10c72c9",
+   "seconds": 0.0,
+   "instructions": 18792,
+   "sts16": 110,
+   "sts": 831,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 254,
+   "spill_st": 163,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp sched4reg rul8",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/596bb600666e0db3.cubin",
+   "sha": "47565dc152d891f4d7f806e3efea2749ad87505861aa5cef5df85b0bd10c72c9",
+   "seconds": 0.0,
+   "instructions": 18792,
+   "sts16": 110,
+   "sts": 831,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 254,
+   "spill_st": 163,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp sched4reg rul10",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/0d891a6a6208a721.cubin",
+   "sha": "47565dc152d891f4d7f806e3efea2749ad87505861aa5cef5df85b0bd10c72c9",
+   "seconds": 0.0,
+   "instructions": 18792,
+   "sts16": 110,
+   "sts": 831,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 254,
+   "spill_st": 163,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp hybrid",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/dbf7a275dd44b6e9.cubin",
+   "sha": "94427d5d40101262d32805e306d7cd30b1530257aa7bc5e88955623b6201f210",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 235,
+   "spill_st": 169,
+   "stack": 616
+  },
+  {
+   "name": "lsv+slp hybrid rul0",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/7f327193f3f3c234.cubin",
+   "sha": "94427d5d40101262d32805e306d7cd30b1530257aa7bc5e88955623b6201f210",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 235,
+   "spill_st": 169,
+   "stack": 616
+  },
+  {
+   "name": "lsv+slp hybrid rul2",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/ff3adac44289a75e.cubin",
+   "sha": "94427d5d40101262d32805e306d7cd30b1530257aa7bc5e88955623b6201f210",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 235,
+   "spill_st": 169,
+   "stack": 616
+  },
+  {
+   "name": "lsv+slp hybrid rul8",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/75882eb6567d667c.cubin",
+   "sha": "94427d5d40101262d32805e306d7cd30b1530257aa7bc5e88955623b6201f210",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 235,
+   "spill_st": 169,
+   "stack": 616
+  },
+  {
+   "name": "lsv+slp hybrid rul10",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/a0e1dcbff04e56b3.cubin",
+   "sha": "94427d5d40101262d32805e306d7cd30b1530257aa7bc5e88955623b6201f210",
+   "seconds": 0.0,
+   "instructions": 18712,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 235,
+   "spill_st": 169,
+   "stack": 616
+  },
+  {
+   "name": "lsv+slp ilp",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/4843a2669cb35ae3.cubin",
+   "sha": "db9b2acf4e0a6c704eea12ffb7135fcc446b0f02995a133f7b3466519052510a",
+   "seconds": 0.0,
+   "instructions": 18800,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 247,
+   "spill_st": 160,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp ilp rul0",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/1979b651e2390b84.cubin",
+   "sha": "db9b2acf4e0a6c704eea12ffb7135fcc446b0f02995a133f7b3466519052510a",
+   "seconds": 0.0,
+   "instructions": 18800,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 247,
+   "spill_st": 160,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp ilp rul2",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/bc3ed1edddb46076.cubin",
+   "sha": "db9b2acf4e0a6c704eea12ffb7135fcc446b0f02995a133f7b3466519052510a",
+   "seconds": 0.0,
+   "instructions": 18800,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 247,
+   "spill_st": 160,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp ilp rul8",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/90a94fa4620e6403.cubin",
+   "sha": "db9b2acf4e0a6c704eea12ffb7135fcc446b0f02995a133f7b3466519052510a",
+   "seconds": 0.0,
+   "instructions": 18800,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 247,
+   "spill_st": 160,
+   "stack": 584
+  },
+  {
+   "name": "lsv+slp ilp rul10",
+   "base": "lsv+slp",
+   "llc_flags": [
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/056ebd3ad1650bfb.cubin",
+   "sha": "db9b2acf4e0a6c704eea12ffb7135fcc446b0f02995a133f7b3466519052510a",
+   "seconds": 0.0,
+   "instructions": 18800,
+   "sts16": 4,
+   "sts": 778,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 247,
+   "spill_st": 160,
+   "stack": 584
+  },
+  {
+   "name": "O3/ptr32 rul0",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/f6864de1652f85e7.cubin",
+   "sha": "0bc1ed0404de89772ae6d8ec1be200939e7d34beaea118b23477d5dbb8770b36",
+   "seconds": 0.0,
+   "instructions": 17728,
+   "sts16": 104,
+   "sts": 828,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 63,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "O3/ptr32 rul2",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/14fd672a74db0264.cubin",
+   "sha": "0bc1ed0404de89772ae6d8ec1be200939e7d34beaea118b23477d5dbb8770b36",
+   "seconds": 0.0,
+   "instructions": 17728,
+   "sts16": 104,
+   "sts": 828,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 63,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "O3/ptr32 rul8",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/7e139bf608417aa6.cubin",
+   "sha": "76d32ee4fc2b60b1b934a540608d8a7fa44f733226b00a2e5cb1acdb9eccfa13",
+   "seconds": 0.0,
+   "instructions": 17728,
+   "sts16": 104,
+   "sts": 828,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 63,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "O3/ptr32 rul10",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/368e1c91c645f383.cubin",
+   "sha": "76d32ee4fc2b60b1b934a540608d8a7fa44f733226b00a2e5cb1acdb9eccfa13",
+   "seconds": 0.0,
+   "instructions": 17728,
+   "sts16": 104,
+   "sts": 828,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 63,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "O3/ptr32 sched4reg",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/8e87c52f88c942c9.cubin",
+   "sha": "6b11486909b627338f8ae217341c74ed4a921d8a289dc4bd10f99d5c162a0177",
+   "seconds": 0.0,
+   "instructions": 17696,
+   "sts16": 1004,
+   "sts": 1278,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 sched4reg rul0",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/23a692a55f99e5c9.cubin",
+   "sha": "6b11486909b627338f8ae217341c74ed4a921d8a289dc4bd10f99d5c162a0177",
+   "seconds": 0.0,
+   "instructions": 17696,
+   "sts16": 1004,
+   "sts": 1278,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 sched4reg rul2",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/07faf7a737ff7b88.cubin",
+   "sha": "6b11486909b627338f8ae217341c74ed4a921d8a289dc4bd10f99d5c162a0177",
+   "seconds": 0.0,
+   "instructions": 17696,
+   "sts16": 1004,
+   "sts": 1278,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 sched4reg rul8",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/7386e8beedd7fa72.cubin",
+   "sha": "6b11486909b627338f8ae217341c74ed4a921d8a289dc4bd10f99d5c162a0177",
+   "seconds": 0.0,
+   "instructions": 17696,
+   "sts16": 1004,
+   "sts": 1278,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 sched4reg rul10",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/3b4cffc2fdd3ed9d.cubin",
+   "sha": "6b11486909b627338f8ae217341c74ed4a921d8a289dc4bd10f99d5c162a0177",
+   "seconds": 0.0,
+   "instructions": 17696,
+   "sts16": 1004,
+   "sts": 1278,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 hybrid",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/bb5069d20f9770a5.cubin",
+   "sha": "acd08e6d50d26bed02ebd3b339393d2046904d95f896eeb8abcf0df1c05d9bc3",
+   "seconds": 0.0,
+   "instructions": 17672,
+   "sts16": 928,
+   "sts": 1240,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 hybrid rul0",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/558976093bd0748a.cubin",
+   "sha": "acd08e6d50d26bed02ebd3b339393d2046904d95f896eeb8abcf0df1c05d9bc3",
+   "seconds": 0.0,
+   "instructions": 17672,
+   "sts16": 928,
+   "sts": 1240,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 hybrid rul2",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/77ea33a7a7388d26.cubin",
+   "sha": "acd08e6d50d26bed02ebd3b339393d2046904d95f896eeb8abcf0df1c05d9bc3",
+   "seconds": 0.0,
+   "instructions": 17672,
+   "sts16": 928,
+   "sts": 1240,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 hybrid rul8",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/ca9b63a07804c807.cubin",
+   "sha": "acd08e6d50d26bed02ebd3b339393d2046904d95f896eeb8abcf0df1c05d9bc3",
+   "seconds": 0.0,
+   "instructions": 17672,
+   "sts16": 928,
+   "sts": 1240,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 hybrid rul10",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/f6e96dd9a4b4c72f.cubin",
+   "sha": "acd08e6d50d26bed02ebd3b339393d2046904d95f896eeb8abcf0df1c05d9bc3",
+   "seconds": 0.0,
+   "instructions": 17672,
+   "sts16": 928,
+   "sts": 1240,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 ilp",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/73c6debb006b39e2.cubin",
+   "sha": "6c247fc92595111ae03bcf9ae50976b382bd98577e9f7768b95e6a6745e6019b",
+   "seconds": 0.0,
+   "instructions": 17608,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 ilp rul0",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/de5c0385a68e1950.cubin",
+   "sha": "6c247fc92595111ae03bcf9ae50976b382bd98577e9f7768b95e6a6745e6019b",
+   "seconds": 0.0,
+   "instructions": 17608,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 ilp rul2",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/b880776c2fd95910.cubin",
+   "sha": "6c247fc92595111ae03bcf9ae50976b382bd98577e9f7768b95e6a6745e6019b",
+   "seconds": 0.0,
+   "instructions": 17608,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 ilp rul8",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/e6b174c2e1ac6e9d.cubin",
+   "sha": "6c247fc92595111ae03bcf9ae50976b382bd98577e9f7768b95e6a6745e6019b",
+   "seconds": 0.0,
+   "instructions": 17608,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "O3/ptr32 ilp rul10",
+   "base": "O3/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/7990cd48620631aa.cubin",
+   "sha": "6c247fc92595111ae03bcf9ae50976b382bd98577e9f7768b95e6a6745e6019b",
+   "seconds": 0.0,
+   "instructions": 17608,
+   "sts16": 896,
+   "sts": 1224,
+   "stg128": 4,
+   "stg": 256,
+   "spill_ld": 23,
+   "spill_st": 18,
+   "stack": 64
+  },
+  {
+   "name": "lsv+slp/ptr32 rul0",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/f53801bcedb3ce45.cubin",
+   "sha": "42f5605a1ac24d5625b1ebd56d0e602c4bc4c6d9eb1a43a67bc4d11896811ed3",
+   "seconds": 0.0,
+   "instructions": 17528,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 62,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 rul2",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/242bb9460b9fad84.cubin",
+   "sha": "42f5605a1ac24d5625b1ebd56d0e602c4bc4c6d9eb1a43a67bc4d11896811ed3",
+   "seconds": 0.0,
+   "instructions": 17528,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 62,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 rul8",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/2a44495cb4f3c59f.cubin",
+   "sha": "261e4360c0c2d992fc97255f9b0e8a26a4f00ca0b5a154e896ca5c10aa282249",
+   "seconds": 0.0,
+   "instructions": 17528,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 62,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 rul10",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/cf8ecc676836ef8a.cubin",
+   "sha": "261e4360c0c2d992fc97255f9b0e8a26a4f00ca0b5a154e896ca5c10aa282249",
+   "seconds": 0.0,
+   "instructions": 17528,
+   "sts16": 0,
+   "sts": 776,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 62,
+   "spill_st": 56,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 sched4reg",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/cbfb6e43b5f6a16f.cubin",
+   "sha": "73771a753dca2e69cbfec5143e94fffd7e7f2f8276b8e23a507805f5cbc30be9",
+   "seconds": 0.0,
+   "instructions": 17624,
+   "sts16": 112,
+   "sts": 832,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 sched4reg rul0",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/4334ee41d3dc3a9e.cubin",
+   "sha": "73771a753dca2e69cbfec5143e94fffd7e7f2f8276b8e23a507805f5cbc30be9",
+   "seconds": 0.0,
+   "instructions": 17624,
+   "sts16": 112,
+   "sts": 832,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 sched4reg rul2",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/f3a284670bc30054.cubin",
+   "sha": "73771a753dca2e69cbfec5143e94fffd7e7f2f8276b8e23a507805f5cbc30be9",
+   "seconds": 0.0,
+   "instructions": 17624,
+   "sts16": 112,
+   "sts": 832,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 sched4reg rul8",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/c707863ef3733d06.cubin",
+   "sha": "73771a753dca2e69cbfec5143e94fffd7e7f2f8276b8e23a507805f5cbc30be9",
+   "seconds": 0.0,
+   "instructions": 17624,
+   "sts16": 112,
+   "sts": 832,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 sched4reg rul10",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--nvptx-sched4reg"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/835bc11114faacca.cubin",
+   "sha": "73771a753dca2e69cbfec5143e94fffd7e7f2f8276b8e23a507805f5cbc30be9",
+   "seconds": 0.0,
+   "instructions": 17624,
+   "sts16": 112,
+   "sts": 832,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 hybrid",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/fed0d31469268f38.cubin",
+   "sha": "c4367133e4fab5778cb9ef2aaa9e572d8e0e578c5a055a54fb3b373f61dce006",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 59,
+   "spill_st": 54,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 hybrid rul0",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/c9866226d364a3fd.cubin",
+   "sha": "c4367133e4fab5778cb9ef2aaa9e572d8e0e578c5a055a54fb3b373f61dce006",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 59,
+   "spill_st": 54,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 hybrid rul2",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/cc7b7b942a78515d.cubin",
+   "sha": "c4367133e4fab5778cb9ef2aaa9e572d8e0e578c5a055a54fb3b373f61dce006",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 59,
+   "spill_st": 54,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 hybrid rul8",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/3f2ef6dd53d8002c.cubin",
+   "sha": "c4367133e4fab5778cb9ef2aaa9e572d8e0e578c5a055a54fb3b373f61dce006",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 59,
+   "spill_st": 54,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 hybrid rul10",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-hybrid"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/7ce95b0ed9dde67c.cubin",
+   "sha": "c4367133e4fab5778cb9ef2aaa9e572d8e0e578c5a055a54fb3b373f61dce006",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 59,
+   "spill_st": 54,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 ilp",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/da3029aa39d0a8f9.cubin",
+   "sha": "dd8caae93e2dd7da0d61e8d8f9725fa0e977afaf0ede8f630f4a6fdef11d92b8",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 ilp rul0",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=0"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/85221a501d551c4a.cubin",
+   "sha": "dd8caae93e2dd7da0d61e8d8f9725fa0e977afaf0ede8f630f4a6fdef11d92b8",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 ilp rul2",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=2"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/16f8ddef7fa40534.cubin",
+   "sha": "dd8caae93e2dd7da0d61e8d8f9725fa0e977afaf0ede8f630f4a6fdef11d92b8",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 ilp rul8",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=8"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/845e5ce1dcc12f4e.cubin",
+   "sha": "dd8caae93e2dd7da0d61e8d8f9725fa0e977afaf0ede8f630f4a6fdef11d92b8",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  },
+  {
+   "name": "lsv+slp/ptr32 ilp rul10",
+   "base": "lsv+slp/ptr32",
+   "llc_flags": [
+    "--nvptx-short-ptr",
+    "--pre-RA-sched=list-ilp"
+   ],
+   "ptxas_flags": [
+    "--register-usage-level=10"
+   ],
+   "cubin": "/home/drf/flash-attention-llvm/llvm-experiment/fa-option-agent/autotuner/build/llvm-19.1.3/flash_bwd_hdim64_fp16_sm80/pipelines/b46b0048df8bc6e0.cubin",
+   "sha": "dd8caae93e2dd7da0d61e8d8f9725fa0e977afaf0ede8f630f4a6fdef11d92b8",
+   "seconds": 0.0,
+   "instructions": 17560,
+   "sts16": 6,
+   "sts": 779,
+   "stg128": 30,
+   "stg": 230,
+   "spill_ld": 60,
+   "spill_st": 55,
+   "stack": 168
+  }
+ ]
+}

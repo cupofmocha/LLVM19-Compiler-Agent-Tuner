@@ -1,0 +1,81 @@
+{
+ "kernel": "flash_fwd_hdim160_fp16_sm80",
+ "only": null,
+ "screen": {
+  "late:param": 1.0047505130011407,
+  "late:all": 1.0077664758021116,
+  "O3+early+late": 1.0076474016285646
+ },
+ "confirmed": {
+  "late:param": {
+   "vs_lsv": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0083 < 1.01",
+     "confirmation 1: held-out geomean 1.0091 < 1.01",
+     "confirmation 2: geomean 1.0086 < 1.01",
+     "confirmation 2: held-out geomean 1.0095 < 1.01"
+    ],
+    "geomean": 1.0084657729021378,
+    "heldout_geomean": 1.0093083801298812,
+    "worst_workload": 0.9930360050137923
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0015 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 160] causal=True 0.9762 < 0.98",
+     "confirmation 1: held-out geomean 0.9992 < 1.01",
+     "confirmation 2: geomean 1.0012 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 160] causal=True 0.9764 < 0.98",
+     "confirmation 2: held-out geomean 0.9989 < 1.01"
+    ],
+    "geomean": 1.0013080017297291,
+    "heldout_geomean": 0.9990440056845222,
+    "worst_workload": 0.9761621384853343
+   }
+  },
+  "late:all": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0128824575040125,
+    "heldout_geomean": 1.0147961590276644,
+    "worst_workload": 1.0005567249809704
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0058 < 1.01",
+     "confirmation 1: held-out geomean 1.0043 < 1.01",
+     "confirmation 2: geomean 1.0059 < 1.01",
+     "confirmation 2: held-out geomean 1.0046 < 1.01"
+    ],
+    "geomean": 1.0058338627882288,
+    "heldout_geomean": 1.0044035971011718,
+    "worst_workload": 0.990082337795489
+   }
+  },
+  "O3+early+late": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0124202826875255,
+    "heldout_geomean": 1.0141180023674505,
+    "worst_workload": 1.0005035371425588
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 1.0052 < 1.01",
+     "confirmation 1: held-out geomean 1.0036 < 1.01",
+     "confirmation 2: geomean 1.0061 < 1.01",
+     "confirmation 2: held-out geomean 1.0046 < 1.01"
+    ],
+    "geomean": 1.0056409824858283,
+    "heldout_geomean": 1.0041285833222986,
+    "worst_workload": 0.9915520075530866
+   }
+  }
+ }
+}

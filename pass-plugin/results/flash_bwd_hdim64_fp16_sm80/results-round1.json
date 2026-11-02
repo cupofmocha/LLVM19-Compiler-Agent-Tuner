@@ -1,0 +1,80 @@
+{
+ "kernel": "flash_bwd_hdim64_fp16_sm80",
+ "only": null,
+ "screen": {
+  "late:param": 1.0176730440130288,
+  "late:all": 1.0200975846943936,
+  "O3+early+late": 1.0200562237371196
+ },
+ "confirmed": {
+  "late:param": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0174449912732286,
+    "heldout_geomean": 1.0173533901904128,
+    "worst_workload": 0.9822741686118713
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9870 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 64] causal=False 0.9302 < 0.98",
+     "confirmation 1: held-out geomean 0.9872 < 1.01",
+     "confirmation 2: geomean 0.9870 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 64] causal=False 0.9325 < 0.98",
+     "confirmation 2: held-out geomean 0.9871 < 1.01"
+    ],
+    "geomean": 0.9869950059209476,
+    "heldout_geomean": 0.9871406577361026,
+    "worst_workload": 0.9302024683659793
+   }
+  },
+  "late:all": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0209401260073996,
+    "heldout_geomean": 1.0212028803271322,
+    "worst_workload": 0.9909581921518952
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9904 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 64] causal=False 0.9472 < 0.98",
+     "confirmation 1: held-out geomean 0.9911 < 1.01",
+     "confirmation 2: geomean 0.9904 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 64] causal=False 0.9445 < 0.98",
+     "confirmation 2: held-out geomean 0.9910 < 1.01"
+    ],
+    "geomean": 0.9903983513498325,
+    "heldout_geomean": 0.991042131223391,
+    "worst_workload": 0.9444993575726944
+   }
+  },
+  "O3+early+late": {
+   "vs_lsv": {
+    "passed": true,
+    "reasons": [],
+    "geomean": 1.0209093287201867,
+    "heldout_geomean": 1.0210364057458574,
+    "worst_workload": 0.9907935432109602
+   },
+   "vs_nvcc": {
+    "passed": false,
+    "reasons": [
+     "confirmation 1: geomean 0.9903 < 1.01",
+     "confirmation 1: shape [1, 64, 64, 1, 64] causal=True 0.9432 < 0.98",
+     "confirmation 1: held-out geomean 0.9908 < 1.01",
+     "confirmation 2: geomean 0.9905 < 1.01",
+     "confirmation 2: shape [1, 64, 64, 1, 64] causal=True 0.9433 < 0.98",
+     "confirmation 2: held-out geomean 0.9908 < 1.01"
+    ],
+    "geomean": 0.9904174103261245,
+    "heldout_geomean": 0.9908272896644355,
+    "worst_workload": 0.9431544374561817
+   }
+  }
+ }
+}
