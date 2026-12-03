@@ -21,6 +21,7 @@ shims/
 *_kernel_results/**/screen.progress
 *_kernel_results/**/gpu.lock
 *_kernel_results/logs/
+*_kernel_results/**/target-runs/
 llvm18_kernel_results/_previous/
 llvm18_kernel_results/*.log
 *.cubin
@@ -34,3 +35,16 @@ pass-plugin/results/**/confirm/
 pass-plugin/results/**/ncu-*/
 pass-plugin/*.so
 pass-plugin/*.log
+
+# Isolated custom-pass investigations: preserve scripts/manifests/summaries, keep generated evidence local.
+pass-plugin/investigations/**/build/
+pass-plugin/investigations/**/evals/
+pass-plugin/investigations/**/profiles/
+pass-plugin/investigations/**/fresh/
+pass-plugin/investigations/**/runs/
+pass-plugin/investigations/**/LATEST
+pass-plugin/investigations/**/*.so
+pass-plugin/investigations/**/*.log
+pass-plugin/investigations/**/*.stdout
+pass-plugin/investigations/**/*.stderr
+pass-plugin/investigations/**/FAPasses.*.cpp

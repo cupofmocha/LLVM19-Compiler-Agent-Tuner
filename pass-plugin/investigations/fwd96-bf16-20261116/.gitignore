@@ -1,0 +1,4 @@
+# Keep the experiment scripts and summaries; retain generated evidence locally.
+profiles-warmed/
+*.command.json
+offset-remat/FAPasses*.cpp.txt

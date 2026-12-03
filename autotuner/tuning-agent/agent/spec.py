@@ -61,6 +61,8 @@ class Knob:
     stage: str
     flag: str
     values: list
+    # 取值 → 命令行参数列表：一个取值对应多个参数时使用（例如 opt 的流水线选择）；此时 flag 只用于显示
+    args: dict | None = None
 
     @property
     def prefix(self):
@@ -71,9 +73,15 @@ class Knob:
         """None 表示省略 flag；布尔值输出为 true/false。"""
         if value is None:
             return []
+        if self.args is not None:
+            return list(self.args[value])
         if isinstance(value, bool):
             value = str(value).lower()
         return [self.flag.replace("{}", str(value))]
+
+    def label(self, value):
+        """报告中显示的形式：普通 knob 即 flag 本身；args knob 为 flag 模板填入取值（如 pipeline=late-slp）。"""
+        return self.flag.replace("{}", str(value)) if self.args is not None else " ".join(self.render(value))
 
 
 @dataclass
@@ -111,7 +119,10 @@ class Project:
                 raise ValueError(f"knob {name}: unknown stage {k['stage']}")
             if not k.get("values"):
                 raise ValueError(f"knob {name}: empty value list")
-            self.knobs[name] = Knob(name, k["stage"], k["flag"], list(k["values"]))
+            missing = [v for v in k["values"] if v is not None and v not in k["args"]] if "args" in k else []
+            if missing:
+                raise ValueError(f"knob {name}: no args for values {missing}")
+            self.knobs[name] = Knob(name, k["stage"], k["flag"], list(k["values"]), k.get("args"))
         self.features = data.get("features", {})
         self.kernel_rules = data.get("kernels", [])
         self.history_kernels = data.get("history_kernels", {})

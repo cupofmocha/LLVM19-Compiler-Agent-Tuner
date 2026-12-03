@@ -42,6 +42,8 @@ OPT = optagent.fa_toolchain.BIN / "opt"
 LLC = optagent.fa_toolchain.BIN / "llc"
 PTXAS = "/usr/bin/ptxas"
 SLP_OFF = re.compile(r"^--(slp-max-vf=1|vectorize-slp=(false|0))$")
+# agent 推荐中的流水线选择（插件参数，见 discovery.yaml 的 pipelines）：这里的实验自己改流水线，只用其中的 flag
+PIPELINE_ARG = re.compile(r"^(-load-pass-plugin=|--fa-)")
 # SLP 之后（或之前）接的块：保持或恢复访存向量宽度
 BLOCKS = {
     "slp": ["slp-vectorizer"],
@@ -73,6 +75,7 @@ def setup(stem):
     run = optagent.Run(cfg, optagent.fa_kernels.parse(stem))
     report = next((run.dir / "search" / "reports" / stem).glob("*/recommendation.json"))
     rec = json.loads(report.read_text())
+    rec["flags"] = {st: [f for f in flags if not PIPELINE_ARG.match(f)] for st, flags in rec["flags"].items()}
     out = optagent.RESULTS / "pipeline-experiment" / stem
     build = optagent.fa_build.BUILD / stem / "pipelines"
     out.mkdir(parents=True, exist_ok=True)

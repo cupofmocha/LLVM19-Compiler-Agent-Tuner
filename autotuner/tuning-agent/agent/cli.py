@@ -275,7 +275,7 @@ def main(argv=None):
     p = add("tune", cmd_tune, "tune one kernel version now")
     kernel_args(p)
     budget_args(p, 24, 60)
-    p.add_argument("--no-refine", action="store_true", help="skip cheap-stage grid refinement")
+    p.add_argument("--no-refine", action="store_true", help="skip cheap-stage grid refinement and polish")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--force", action="store_true")
     p.add_argument("--ignore-busy", action="store_true")

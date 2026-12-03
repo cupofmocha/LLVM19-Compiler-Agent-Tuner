@@ -29,18 +29,51 @@
 //                    SimplifyCFG 的 FoldTwoEntryPHINode 在汇合处超过 2 个 phi 时不做（硬编码），FA2 的遮蔽每组
 //                    4 个值（最后汇合 32 个），因此留下一串小分支块，ptxas 无法把遮蔽、exp2 与张量核心指令交织
 //                    （nvcc 的代码在同一个块中用 FSEL 遮蔽）。
+//   fa-smem-remat    循环外计算、循环内使用的共享内存地址（ptr addrspace(3)；不用 short-ptr 时是 64 位）整个循环都
+//                    占两个寄存器。bwd32 的 causal 内核有 87 个这样的地址，已在 255 个寄存器的上限，ptxas 因此溢出
+//                    （83 条溢出指令，nvcc 29）。把地址的 64 位部分（GEP、整数扩展、i64 整数运算，最多
+//                    --fa-remat-max-chain 条）复制到每个使用它的基本块，循环外只留下 32 位输入；指针仍是 64 位。
+//                    放在流水线最后（之后的 pass 会把它们重新提出循环）。
+//   fa-offset-remat  blockIdx × stride 的全局地址在晚使用块重新计算，缩短整数偏移的存活区间。
+//                    可按函数名、blockIdx 轴和 byval 参数字段偏移限制；仅重读 readonly/nocapture 的私有参数。
+//                    显式实验 pass：放在 default<O3> 之后，避免后续 LICM/CSE 重新提前或合并。
+//   fa-mma-order     连续的 BF16 同步 MMA/结果提取组按 SSA 依赖重新排序；不跨访存、barrier 或分支。
+//                    仅改变独立累加器的输入调度优先级，最终 SASS 仍由 ptxas 决定；默认流水线不启用。
+//   fa-smem-narrow   trunc(ptrtoint(共享内存指针) to i64) to i32（CuTe 给 ldmatrix、cp.async 的 32 位共享内存地址，
+//                    __cvta_generic_to_shared）只用到低 32 位：地址链（GEP、整数扩展、加减乘、常量左移、位运算）改为
+//                    32 位计算。低 32 位只取决于输入的低 32 位，结果逐位相同；访存用的 64 位指针不变。LLVM 先用 64 位
+//                    算出地址再截断，ptxas 把这些与参数相关的 64 位运算放到 uniform datapath：fwd192 的循环前多出约
+//                    200 条 U* 指令（nvcc 用 32 位寄存器计算共享内存地址）。
+//   fa-nneg-sext     zext nneg X → sext X（nneg 保证 X ≥ 0，两者相同；X < 0 时 zext nneg 是毒值，sext 是它的细化）。
+//                    instcombine 把 sext(add nsw X, C)（结果非负）改成 zext nneg；llc 为 NVPTX 运行的
+//                    SeparateConstOffsetFromGEP 只在 add 带 nuw 时才把常量从 zext 中分离出来，常量因此留在下标里，
+//                    每个地址各占一个寄存器，不能写成 [base+立即数]。bwd192 的 P/dS 共享内存存储：循环中存储的基址
+//                    寄存器 21 → 8（nvcc 7），溢出 308 → 272 字节。放在流水线最后（instcombine 会改回去）。
+//
+// 编辑 default<O3>（fa-option-agent 的流水线选择用）：
+//   --fa-skip=P,...         跳过默认流水线中的这些 pass（--fa-optimizer-last 插入的部分不跳过）
+//   --fa-pipeline-start=T   在 PipelineStart 扩展点插入模块流水线 T（可以使用本插件的 pass）
+//   --fa-optimizer-last=T   在 OptimizerLast 扩展点插入模块流水线 T
+//                    opt 自己的 --passes-ep-* 在加载插件之前解析，不认识插件的 pass；--vectorize-slp=false 关闭
+//                    所有位置的 SLP（包括显式加入的）。例：把 SLP 移到最后（pipeline-experiment 的 lsv+slp）：
+//                    --fa-skip=slp-vectorizer --fa-optimizer-last='function(load-store-vectorizer,slp-vectorizer)'
+//                    其他 flag（--inline-threshold 等）照常作用于默认流水线。
 //
 // 构建：./build.sh；使用：opt -load-pass-plugin=./libFAPasses.so -passes='fa-smem-align,...'
+// （本插件的选项必须写在 -load-pass-plugin 之后）
 #include <map>
+#include <cctype>
 #include <vector>
 
 #include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/Analysis/ConstantFolding.h"
 #include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/GetElementPtrTypeIterator.h"
 #include "llvm/IR/IRBuilder.h"
+#include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Module.h"
@@ -51,7 +84,10 @@
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Debug.h"
 #include "llvm/Analysis/Utils/Local.h"
+#include "llvm/Analysis/LoopInfo.h"
+#include "llvm/Analysis/ScalarEvolution.h"
 #include "llvm/Transforms/Utils/BasicBlockUtils.h"
+#include "llvm/Transforms/Utils/Local.h"
 
 using namespace llvm;
 
@@ -609,6 +645,721 @@ struct IfConvertPass : PassInfoMixin<IfConvertPass> {
   }
 };
 
+// ---------------------------------------------------------------- fa-smem-remat
+static cl::opt<unsigned> RematMaxChain("fa-remat-max-chain", cl::init(8),
+                                       cl::desc("fa-smem-remat: most 64-bit instructions recomputed per address"));
+
+struct SmemRematPass : PassInfoMixin<SmemRematPass> {
+  static bool wide(const Value *V) {
+    return V->getType()->isPointerTy() || V->getType()->getScalarSizeInBits() > 32;
+  }
+  // 地址的 64 位部分：GEP、整数扩展、可推测执行的 i64 整数运算；输入（常量、参数、32 位值）不复制
+  static bool clonable(Instruction *I, unsigned &Size, SmallPtrSetImpl<Instruction *> &Seen) {
+    if (!Seen.insert(I).second)
+      return true;
+    if (!isa<GetElementPtrInst, ZExtInst, SExtInst, BinaryOperator>(I) || !isSafeToSpeculativelyExecute(I) ||
+        ++Size > RematMaxChain)
+      return false;
+    for (Value *Op : I->operands())
+      if (auto *OI = dyn_cast<Instruction>(Op); OI && wide(OI) && !clonable(OI, Size, Seen))
+        return false;
+    return true;
+  }
+
+  DenseMap<std::pair<Value *, BasicBlock *>, Value *> Copies;  // (原值, 块) → 块中的复制品
+  DenseMap<BasicBlock *, Instruction *> Anchor;               // 复制品插在块的原第一条指令之前（按创建顺序）
+  unsigned Clones = 0;
+
+  Value *materialize(Value *X, BasicBlock *BB) {
+    auto *I = dyn_cast<Instruction>(X);
+    if (!I || !wide(I))
+      return X;
+    if (auto It = Copies.find({X, BB}); It != Copies.end())
+      return It->second;
+    Instruction *At = Anchor.try_emplace(BB, &*BB->getFirstInsertionPt()).first->second;
+    Instruction *C = I->clone();
+    for (unsigned K = 0; K < C->getNumOperands(); ++K)  // 递归会插入 Copies，不能先持有其中的引用
+      C->setOperand(K, materialize(C->getOperand(K), BB));
+    C->insertBefore(At);
+    C->setName(I->getName() + ".remat");
+    ++Clones;
+    return Copies[{X, BB}] = C;
+  }
+
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &AM) {
+    auto &LI = AM.getResult<LoopAnalysis>(F);
+    Copies.clear();
+    Anchor.clear();
+    Clones = 0;
+    SmallVector<Instruction *, 64> Addrs;
+    for (Instruction &I : instructions(F)) {
+      auto *PT = dyn_cast<PointerType>(I.getType());
+      if (!PT || PT->getAddressSpace() != SHARED_AS || !isa<GetElementPtrInst>(I))
+        continue;
+      bool UsedInLoop = false;  // 某个循环含有使用、但不含定义
+      for (User *U : I.users())
+        for (Loop *L = LI.getLoopFor(cast<Instruction>(U)->getParent()); L && !UsedInLoop; L = L->getParentLoop())
+          UsedInLoop = !L->contains(I.getParent());
+      unsigned Size = 0;
+      SmallPtrSet<Instruction *, 16> Seen;
+      if (UsedInLoop && clonable(&I, Size, Seen))
+        Addrs.push_back(&I);
+    }
+    for (Instruction *V : Addrs) {
+      SmallVector<Use *, 16> Uses;
+      for (Use &U : V->uses())
+        Uses.push_back(&U);
+      for (Use *U : Uses) {  // 同一块中的使用不变；phi 的使用在对应的前驱块中
+        auto *UI = cast<Instruction>(U->getUser());
+        BasicBlock *BB = isa<PHINode>(UI) ? cast<PHINode>(UI)->getIncomingBlock(*U) : UI->getParent();
+        if (BB != V->getParent())
+          U->set(materialize(V, BB));
+      }
+    }
+    // 删除不再使用的原地址；一个地址可能是另一个的输入，会随之删除，所以用 WeakTrackingVH
+    SmallVector<WeakTrackingVH, 64> Dead;
+    for (Instruction *V : Addrs)
+      if (V->use_empty())
+        Dead.push_back(V);
+    unsigned NumDead = Dead.size();
+    RecursivelyDeleteTriviallyDeadInstructionsPermissive(Dead);
+    if (Verbose && Clones)
+      errs() << "fa-smem-remat: " << Addrs.size() << " addresses (" << NumDead << " now dead), " << Clones
+             << " instructions recomputed in " << F.getName() << "\n";
+    if (!Clones)
+      return PreservedAnalyses::all();
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- fa-offset-remat
+// fa-offset-remat：把 blockIdx × byval stride 的地址链复制到晚使用的基本块。
+// 仅复制无副作用整数/指针运算；可选重读 readonly byval 的私有参数，绝不复制全局/共享加载。
+static cl::opt<std::string> OffsetRematFilter("fa-offset-remat-function", cl::init(""),
+    cl::desc("fa-offset-remat: only kernel names containing this substring"));
+static cl::opt<unsigned> OffsetRematMax("fa-offset-remat-max-chain", cl::init(16),
+    cl::desc("fa-offset-remat: maximum cloned instructions per address"));
+static cl::opt<bool> OffsetRematReload("fa-offset-remat-reload-params", cl::init(true),
+    cl::desc("fa-offset-remat: also clone readonly byval stride loads"));
+static cl::opt<std::string> OffsetRematAxis("fa-offset-remat-axis", cl::init("all"),
+    cl::desc("fa-offset-remat: block index axis (all, x, y or z)"));
+static cl::list<unsigned> OffsetRematFields("fa-offset-remat-fields", cl::CommaSeparated,
+    cl::desc("fa-offset-remat: byval stride byte offsets (empty: any field)"));
+
+struct OffsetRematPass : PassInfoMixin<OffsetRematPass> {
+  static Argument *parameter(LoadInst *L) {
+    if (!L || !L->isSimple() || !L->getType()->isIntegerTy())
+      return nullptr;
+    auto *A = dyn_cast<Argument>(getUnderlyingObject(L->getPointerOperand()));
+    return A && A->hasByValAttr() && A->onlyReadsMemory() && A->hasAttribute(Attribute::NoCapture) ? A : nullptr;
+  }
+  static bool blockIndex(Value *V) {
+    if (auto *C = dyn_cast<CastInst>(V))
+      return blockIndex(C->getOperand(0));
+    auto *C = dyn_cast<CallInst>(V);
+    Function *Fn = C ? C->getCalledFunction() : nullptr;
+    return Fn && Fn->getName().starts_with("llvm.nvvm.read.ptx.sreg.ctaid.") &&
+        (OffsetRematAxis == "all" || Fn->getName().ends_with("." + OffsetRematAxis.getValue()));
+  }
+  static bool stride(Value *V) {
+    if (auto *C = dyn_cast<CastInst>(V))
+      return stride(C->getOperand(0));
+    auto *L = dyn_cast<LoadInst>(V);
+    if (!parameter(L))
+      return false;
+    if (OffsetRematFields.empty())
+      return true;
+    int64_t Offset = 0;
+    Value *Base = GetPointerBaseWithConstantOffset(L->getPointerOperand(), Offset, L->getModule()->getDataLayout());
+    return Base == parameter(L) && Offset >= 0 && llvm::is_contained(OffsetRematFields, static_cast<uint64_t>(Offset));
+  }
+  static bool product(Instruction *I) {
+    auto *B = dyn_cast<BinaryOperator>(I);
+    return B && B->getOpcode() == Instruction::Mul && B->getType()->isIntegerTy() &&
+        ((blockIndex(B->getOperand(0)) && stride(B->getOperand(1))) ||
+         (blockIndex(B->getOperand(1)) && stride(B->getOperand(0))));
+  }
+  static bool arithmetic(Instruction *I) {
+    return (isa<GetElementPtrInst, CastInst>(I) ||
+            (isa<BinaryOperator>(I) && I->getType()->isIntegerTy())) &&
+           isSafeToSpeculativelyExecute(I);
+  }
+  // 是否依赖目标乘积：phi、加载和调用是边界，不沿未知内存或循环递归。
+  static bool depends(Value *V, DenseMap<Value *, bool> &Memo) {
+    if (auto It = Memo.find(V); It != Memo.end())
+      return It->second;
+    auto *I = dyn_cast<Instruction>(V);
+    if (!I)
+      return Memo[V] = false;
+    if (product(I))
+      return Memo[V] = true;
+    if (!arithmetic(I))
+      return Memo[V] = false;
+    bool Found = false;
+    for (Value *Op : I->operands())
+      Found |= depends(Op, Memo);
+    return Memo[V] = Found;
+  }
+  static void collect(Value *V, DenseMap<Value *, bool> &Memo,
+                      SmallPtrSetImpl<Instruction *> &Work, bool Operand = false) {
+    auto *I = dyn_cast<Instruction>(V);
+    if (!I || Work.contains(I))
+      return;
+    if (depends(V, Memo)) {
+      Work.insert(I);
+      for (Value *Op : I->operands())
+        collect(Op, Memo, Work, product(I));
+    } else if (Operand && isa<CastInst>(I)) {
+      Work.insert(I);
+      collect(I->getOperand(0), Memo, Work, true);
+    } else if (Operand && OffsetRematReload && parameter(dyn_cast<LoadInst>(I))) {
+      Work.insert(I);
+      // 参数地址不需要复制：GEP 只用不可变参数和常量，不占通用寄存器。
+    }
+  }
+  static Value *clone(Value *V, Instruction *At, const SmallPtrSetImpl<Instruction *> &Work,
+                      DenseMap<Value *, Value *> &Copies) {
+    auto *I = dyn_cast<Instruction>(V);
+    if (!I || !Work.contains(I))
+      return V;
+    if (auto It = Copies.find(V); It != Copies.end())
+      return It->second;
+    auto *C = I->clone();
+    for (unsigned K = 0; K < C->getNumOperands(); ++K)
+      C->setOperand(K, clone(C->getOperand(K), At, Work, Copies));
+    C->insertBefore(At);
+    C->setName(I->getName() + ".offset.remat");
+    return Copies[V] = C;
+  }
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
+    if (OffsetRematAxis != "all" && OffsetRematAxis != "x" && OffsetRematAxis != "y" && OffsetRematAxis != "z")
+      report_fatal_error("--fa-offset-remat-axis must be all, x, y or z", false);
+    if (!isKernel(F) || (!OffsetRematFilter.empty() && !F.getName().contains(OffsetRematFilter.getValue())))
+      return PreservedAnalyses::all();
+    DenseMap<Value *, bool> Memo;
+    SmallVector<GetElementPtrInst *, 32> Roots;
+    for (Instruction &I : instructions(F))
+      if (auto *G = dyn_cast<GetElementPtrInst>(&I); G && G->getAddressSpace() == GLOBAL_AS && depends(G, Memo))
+        Roots.push_back(G);
+    unsigned Changed = 0, Cloned = 0;
+    // 从下游地址开始，避免新复制品成为后续根的原始使用。
+    for (auto *G : llvm::reverse(Roots)) {
+      SmallPtrSet<Instruction *, 32> Work;
+      collect(G, Memo, Work);
+      if (Work.size() > OffsetRematMax)
+        continue;
+      MapVector<BasicBlock *, SmallVector<Use *, 8>> Uses; // 按 IR 使用顺序处理，保证独立构建可复现。
+      for (Use &U : G->uses()) {
+        auto *UI = dyn_cast<Instruction>(U.getUser());
+        if (!UI)
+          continue;
+        BasicBlock *BB = isa<PHINode>(UI) ? cast<PHINode>(UI)->getIncomingBlock(U) : UI->getParent();
+        if (BB != G->getParent())
+          Uses[BB].push_back(&U);
+      }
+      for (auto &Item : Uses) {
+        Instruction *At = Item.first->getTerminator();
+        for (Use *U : Item.second)
+          if (auto *UI = cast<Instruction>(U->getUser()); !isa<PHINode>(UI) && UI->comesBefore(At))
+            At = UI;
+        DenseMap<Value *, Value *> Copies;
+        Value *New = clone(G, At, Work, Copies);
+        for (Use *U : Item.second)
+          U->set(New);
+        ++Changed;
+        Cloned += Copies.size();
+      }
+    }
+    if (Verbose)
+      errs() << "fa-offset-remat: " << Changed << " address uses, " << Cloned << " clones in " << F.getName() << "\n";
+    if (!Changed)
+      return PreservedAnalyses::all();
+    // 只清理本次改写留下的死地址，避免顺带改变未命中函数的代码形状。
+    SmallVector<WeakTrackingVH, 32> Dead;
+    for (auto *G : Roots)
+      if (G->use_empty())
+        Dead.push_back(G);
+    RecursivelyDeleteTriviallyDeadInstructionsPermissive(Dead);
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- fa-smem-narrow
+struct SmemNarrowPass : PassInfoMixin<SmemNarrowPass> {
+  DenseMap<Value *, Value *> Narrow;  // i64 值或共享内存指针 → 它的低 32 位
+  Function *Fn = nullptr;
+  unsigned Created = 0;
+
+  IRBuilder<> builderAfter(Value *V) {  // 新指令插在 V 的定义之后；参数、常量在入口块开头
+    auto *I = dyn_cast<Instruction>(V);
+    if (!I)
+      return IRBuilder<>(&*Fn->getEntryBlock().getFirstInsertionPt());
+    return IRBuilder<>(isa<PHINode>(I) ? &*I->getParent()->getFirstInsertionPt() : I->getNextNode());
+  }
+  Value *truncated(Value *V, Type *I32) {  // 无法改写：原值截断
+    IRBuilder<> B = builderAfter(V);
+    Value *X = V->getType()->isPointerTy() ? B.CreatePtrToInt(V, B.getInt64Ty()) : V;
+    Created += 2;
+    return B.CreateTrunc(X, I32, V->getName() + ".lo");
+  }
+  Value *low(Value *V, Type *I32) {
+    if (V->getType() == I32)
+      return V;
+    if (auto It = Narrow.find(V); It != Narrow.end())
+      return It->second;
+    const DataLayout &DL = Fn->getDataLayout();
+    Value *R = nullptr;
+    if (auto *C = dyn_cast<Constant>(V)) {
+      Constant *X = V->getType()->isPointerTy() ? ConstantExpr::getPtrToInt(C, Type::getInt64Ty(C->getContext())) : C;
+      R = ConstantFoldCastOperand(Instruction::Trunc, X, I32, DL);
+    } else if (auto *G = dyn_cast<GetElementPtrInst>(V); G && !G->getType()->isVectorTy()) {
+      Value *Base = low(G->getPointerOperand(), I32);
+      SmallVector<std::pair<Value *, uint64_t>, 4> Terms;
+      uint64_t Const = 0;
+      for (auto GTI = gep_type_begin(G), E = gep_type_end(G); GTI != E; ++GTI) {
+        Value *Idx = GTI.getOperand();
+        if (StructType *ST = GTI.getStructTypeOrNull())
+          Const += DL.getStructLayout(ST)->getElementOffset(cast<ConstantInt>(Idx)->getZExtValue());
+        else if (auto *CI = dyn_cast<ConstantInt>(Idx))
+          Const += CI->getSExtValue() * GTI.getSequentialElementStride(DL);
+        else if (Idx->getType()->getScalarSizeInBits() < 32)  // GEP 的下标按有符号扩展
+          Terms.push_back({builderAfter(Idx).CreateSExt(Idx, I32), GTI.getSequentialElementStride(DL)});
+        else
+          Terms.push_back({low(Idx, I32), GTI.getSequentialElementStride(DL)});
+      }
+      IRBuilder<> B = builderAfter(G);  // 输入都已生成（都在 G 之前），按顺序插在 G 之后
+      R = Base;
+      for (auto [Idx, Size] : Terms) {
+        R = B.CreateAdd(R, Size == 1 ? Idx : B.CreateMul(Idx, ConstantInt::get(I32, Size)));
+        Created += Size == 1 ? 1 : 2;
+      }
+      if (Const)
+        R = B.CreateAdd(R, ConstantInt::get(I32, Const)), ++Created;
+      R->setName(G->getName() + ".lo");
+    } else if (isa<ZExtInst, SExtInst>(V) && cast<CastInst>(V)->getSrcTy()->getScalarSizeInBits() <= 32) {
+      Value *X = cast<CastInst>(V)->getOperand(0);
+      R = X->getType() == I32 ? X
+                              : isa<ZExtInst>(V) ? builderAfter(V).CreateZExt(X, I32) : builderAfter(V).CreateSExt(X, I32);
+    } else if (auto *BO = dyn_cast<BinaryOperator>(V)) {
+      auto Op = BO->getOpcode();
+      auto *ShAmt = dyn_cast<ConstantInt>(BO->getOperand(1));
+      if (Op == Instruction::Shl && ShAmt && ShAmt->getZExtValue() >= 32) {
+        R = ConstantInt::get(I32, 0);
+      } else if (Op == Instruction::Add || Op == Instruction::Sub || Op == Instruction::Mul || Op == Instruction::And ||
+                 Op == Instruction::Or || Op == Instruction::Xor || (Op == Instruction::Shl && ShAmt)) {
+        Value *A = low(BO->getOperand(0), I32), *C = low(BO->getOperand(1), I32);
+        R = builderAfter(V).CreateBinOp(Op, A, C, V->getName() + ".lo");  // 不带 nuw/nsw/disjoint：32 位运算可能回绕
+        ++Created;
+      }
+    }
+    if (!R)
+      R = truncated(V, I32);
+    return Narrow[V] = R;
+  }
+
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
+    Narrow.clear();
+    Fn = &F;
+    Created = 0;
+    SmallVector<TruncInst *, 64> Work;
+    for (Instruction &I : instructions(F))
+      if (auto *T = dyn_cast<TruncInst>(&I); T && T->getType()->isIntegerTy(32))
+        if (auto *P = dyn_cast<PtrToIntInst>(T->getOperand(0)); P && P->getPointerAddressSpace() == SHARED_AS)
+          Work.push_back(T);
+    if (Work.empty())
+      return PreservedAnalyses::all();
+    SmallVector<WeakTrackingVH, 64> Dead;
+    for (TruncInst *T : Work) {
+      T->replaceAllUsesWith(low(cast<PtrToIntInst>(T->getOperand(0))->getPointerOperand(), T->getType()));
+      Dead.push_back(T);
+    }
+    RecursivelyDeleteTriviallyDeadInstructionsPermissive(Dead);
+    if (Verbose)
+      errs() << "fa-smem-narrow: " << Work.size() << " 32-bit shared addresses, " << Created
+             << " instructions created in " << F.getName() << "\n";
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- fa-merge-tail-stores
+// SimplifyCFG 有时把连续 store 的后几项移到汇合块，却把第一项留在两条分支中；
+// LSV 因而看不到完整的 16 字节。只合并两条必达入边最后的普通全局 store：
+// 地址必须相同，或与汇合处现有的指针 phi 的各入边等价（ScalarEvolution 证明）。
+// store 之后不得有其他内存操作/副作用，且汇合块恰有这两条入边。
+// 不改变分支、数值运算或任何地址假设。放在最后的 load-store-vectorizer 之前。
+struct MergeTailStoresPass : PassInfoMixin<MergeTailStoresPass> {
+  static StoreInst *tailStore(BasicBlock *BB) {
+    for (Instruction &I : llvm::reverse(*BB)) {
+      if (I.isTerminator())
+        continue;
+      if (I.mayReadOrWriteMemory() || I.mayHaveSideEffects()) {
+        auto *S = dyn_cast<StoreInst>(&I);
+        return S && S->isSimple() && S->getPointerAddressSpace() == GLOBAL_AS ? S : nullptr;
+      }
+    }
+    return nullptr;
+  }
+
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &AM) {
+    auto &SE = AM.getResult<ScalarEvolutionAnalysis>(F);
+    unsigned Merged = 0;
+    for (BasicBlock &Join : F) {
+      SmallVector<BasicBlock *, 2> Preds(predecessors(&Join));
+      if (Preds.size() != 2 || Preds[0] == Preds[1] || Preds[0] == &Join || Preds[1] == &Join)
+        continue;
+      auto *A = dyn_cast<BranchInst>(Preds[0]->getTerminator());
+      auto *B = dyn_cast<BranchInst>(Preds[1]->getTerminator());
+      if (!A || !B || !A->isUnconditional() || !B->isUnconditional())
+        continue;
+      for (;;) {
+        StoreInst *SA = tailStore(Preds[0]), *SB = tailStore(Preds[1]);
+        if (!SA || !SB || SA->getValueOperand()->getType() != SB->getValueOperand()->getType())
+          break;
+        Value *Ptr = nullptr;
+        if (SA->getPointerOperand() == SB->getPointerOperand()) {
+          Ptr = SA->getPointerOperand();
+        } else {
+          // 展平后的地址与先前留下的 phi 入值可能长得不同；必须逐入边证明等价。
+          for (PHINode &P : Join.phis()) {
+            if (P.getType() != SA->getPointerOperand()->getType())
+              continue;
+            if (SE.getSCEV(P.getIncomingValueForBlock(Preds[0])) == SE.getSCEV(SA->getPointerOperand()) &&
+                SE.getSCEV(P.getIncomingValueForBlock(Preds[1])) == SE.getSCEV(SB->getPointerOperand())) {
+              Ptr = &P;
+              break;
+            }
+          }
+        }
+        if (!Ptr)
+          break;
+        // 地址与值都按原分支选择，复用已存在且逐入边证明等价的地址 phi。
+        auto *ValuePhi = PHINode::Create(SA->getValueOperand()->getType(), 2, "fa.store", Join.begin());
+        ValuePhi->addIncoming(SA->getValueOperand(), Preds[0]);
+        ValuePhi->addIncoming(SB->getValueOperand(), Preds[1]);
+        IRBuilder<> Builder(&*Join.getFirstInsertionPt());
+        auto *Store = Builder.CreateAlignedStore(ValuePhi, Ptr,
+                                                 std::min(SA->getAlign(), SB->getAlign()));
+        Store->setDebugLoc(SA->getDebugLoc());
+        SA->eraseFromParent();
+        SB->eraseFromParent();
+        ++Merged;
+      }
+    }
+    if (Verbose && Merged)
+      errs() << "fa-merge-tail-stores: " << Merged << " stores in " << F.getName() << "\n";
+    if (!Merged)
+      return PreservedAnalyses::all();
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- fa-sink-half-converts
+static cl::opt<std::string> SinkConvertFilter("fa-sink-convert-function", cl::init(""),
+    cl::desc("fa-sink-half-converts: only functions containing this name (empty: all)"));
+
+// CuTe 用两条纯 inline asm 将一个 i32 中的两个 FP16 分别转成 FP32。
+// 这里只识别这两个完整、无副作用的模板，把调用移到同块内的第一个使用之前；
+// 指令和数值运算本身不变。避免一次展开 64/128 个 FP32 值后全部保持存活。
+struct SinkHalfConvertsPass : PassInfoMixin<SinkHalfConvertsPass> {
+  static bool eligible(CallInst *C) {
+    auto *A = dyn_cast<InlineAsm>(C->getCalledOperand());
+    if (!A || A->hasSideEffects() || A->isAlignStack() || A->getConstraintString() != "=f,r" ||
+        C->arg_size() != 1 || !C->getType()->isFloatTy() || !C->getArgOperand(0)->getType()->isIntegerTy(32))
+      return false;
+    std::string Text;
+    for (unsigned char Ch : A->getAsmString())
+      if (!std::isspace(Ch))
+        Text.push_back(Ch);
+    return Text == "{.reg.f16low,high;mov.b32{low,high},$1;cvt.f32.f16$0,low;}" ||
+           Text == "{.reg.f16low,high;mov.b32{low,high},$1;cvt.f32.f16$0,high;}";
+  }
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
+    if (!SinkConvertFilter.empty() && !F.getName().contains(SinkConvertFilter.getValue()))
+      return PreservedAnalyses::all();
+    SmallVector<CallInst *, 128> Work;
+    for (Instruction &I : instructions(F))
+      if (auto *C = dyn_cast<CallInst>(&I); C && eligible(C))
+        Work.push_back(C);
+    unsigned Moved = 0;
+    for (CallInst *C : Work) {
+      Instruction *First = nullptr;
+      bool Safe = !C->use_empty();
+      for (User *U : C->users()) {
+        auto *I = dyn_cast<Instruction>(U);
+        if (!I || isa<PHINode>(I) || I->getParent() != C->getParent()) {
+          Safe = false;
+          break;
+        }
+        if (!First || I->comesBefore(First))
+          First = I;
+      }
+      if (Safe && C->getNextNode() != First) {
+        C->moveBefore(First);
+        ++Moved;
+      }
+    }
+    if (Verbose && Moved)
+      errs() << "fa-sink-half-converts: " << Moved << " calls moved in " << F.getName() << "\n";
+    if (!Moved)
+      return PreservedAnalyses::all();
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- fa-mma-order
+// 精确识别 FA2 的同步 BF16 MMA；仅在连续的纯寄存器 MMA/提取组内调度。
+// 保留每条 SSA 累加依赖，不跨访存、分支、barrier 或其他 inline asm。
+static cl::opt<std::string> MmaOrderFilter("fa-mma-order-function", cl::init(""),
+    cl::desc("fa-mma-order: kernel name substring"));
+static cl::opt<std::string> MmaOrderMode("fa-mma-order-mode", cl::init("reverse"),
+    cl::desc("fa-mma-order: reverse, interleave or rotate"));
+static cl::opt<unsigned> MmaOrderRotate("fa-mma-order-rotate", cl::init(1),
+    cl::desc("fa-mma-order: rotation of independent instruction priority"));
+
+struct MmaOrderPass : PassInfoMixin<MmaOrderPass> {
+  struct Bundle {
+    CallInst *Call;
+    SmallVector<Instruction *, 4> Extracts;
+  };
+  static bool eligible(CallInst *C) {
+    auto *A = C ? dyn_cast<InlineAsm>(C->getCalledOperand()) : nullptr;
+    if (!A || C->arg_size() != 10 || A->isAlignStack() ||
+        A->getConstraintString() != "=f,=f,=f,=f,r,r,r,r,r,r,f,f,f,f")
+      return false;
+    auto *S = dyn_cast<StructType>(C->getType());
+    if (!S || S->getNumElements() != 4 ||
+        !llvm::all_of(S->elements(), [](Type *T) { return T->isFloatTy(); }))
+      return false;
+    for (unsigned I = 0; I != 10; ++I)
+      if (I < 6 ? !C->getArgOperand(I)->getType()->isIntegerTy(32)
+                : !C->getArgOperand(I)->getType()->isFloatTy())
+        return false;
+    std::string Text;
+    for (unsigned char Ch : A->getAsmString())
+      if (!std::isspace(Ch))
+        Text.push_back(Ch);
+    return Text == "mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32{$0,$1,$2,$3},{$4,$5,$6,$7},{$8,$9},{$10,$11,$12,$13};";
+  }
+  static SmallVector<Bundle, 32> bundles(Instruction *Start, Instruction *&End) {
+    SmallVector<Bundle, 32> Run;
+    Instruction *At = Start;
+    while (auto *C = dyn_cast_or_null<CallInst>(At)) {
+      if (!eligible(C))
+        break;
+      Bundle B{C, {}};
+      At = C->getNextNode();
+      for (unsigned I = 0; I != 4; ++I) {
+        auto *E = dyn_cast_or_null<ExtractValueInst>(At);
+        if (!E || E->getAggregateOperand() != C || E->getNumIndices() != 1 || E->getIndices()[0] != I)
+          break;
+        B.Extracts.push_back(E);
+        At = At->getNextNode();
+      }
+      if (B.Extracts.size() != 4) {
+        At = C;
+        break;
+      }
+      Run.push_back(std::move(B));
+    }
+    End = At;
+    return Run;
+  }
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
+    if (!isKernel(F) || (!MmaOrderFilter.empty() && !F.getName().contains(MmaOrderFilter.getValue())))
+      return PreservedAnalyses::all();
+    if (MmaOrderMode != "reverse" && MmaOrderMode != "interleave" && MmaOrderMode != "rotate")
+      report_fatal_error("--fa-mma-order-mode must be reverse, interleave or rotate", false);
+    unsigned Changed = 0;
+    for (BasicBlock &BB : F) {
+      for (Instruction *At = &BB.front(); At;) {
+        Instruction *End = nullptr;
+        auto Run = bundles(At, End);
+        if (Run.size() < 2) {
+          At = At->getNextNode();
+          continue;
+        }
+        DenseMap<Value *, unsigned> Producer;
+        for (unsigned I = 0; I < Run.size(); ++I)
+          for (Instruction *E : Run[I].Extracts)
+            Producer[E] = I;
+        SmallVector<bool, 32> Done(Run.size(), false);
+        SmallVector<unsigned, 32> Order;
+        while (Order.size() != Run.size()) {
+          unsigned Best = Run.size(), BestRank = ~0u;
+          for (unsigned I = 0; I < Run.size(); ++I) {
+            if (Done[I])
+              continue;
+            bool Ready = true;
+            for (Value *V : Run[I].Call->args())
+              if (auto P = Producer.find(V); P != Producer.end() && !Done[P->second])
+                Ready = false;
+            if (!Ready)
+              continue;
+            unsigned Rank = MmaOrderMode == "reverse" ? Run.size() - 1 - I :
+                MmaOrderMode == "interleave" ? I / 2 + (I % 2) * ((Run.size() + 1) / 2) :
+                (I + Run.size() - MmaOrderRotate % Run.size()) % Run.size();
+            if (Rank < BestRank) {
+              Best = I;
+              BestRank = Rank;
+            }
+          }
+          assert(Best != Run.size() && "MMA bundle dependency cycle");
+          Done[Best] = true;
+          Order.push_back(Best);
+        }
+        bool Different = false;
+        for (unsigned I = 0; I < Order.size(); ++I)
+          Different |= Order[I] != I;
+        if (Different) {
+          for (unsigned I : Order) {
+            Run[I].Call->moveBefore(End);
+            for (Instruction *E : Run[I].Extracts)
+              E->moveBefore(End);
+          }
+          ++Changed;
+        }
+        At = End;
+      }
+    }
+    if (Verbose)
+      errs() << "fa-mma-order: " << Changed << " groups reordered in " << F.getName() << "\n";
+    if (!Changed)
+      return PreservedAnalyses::all();
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- fa-preprocess-regcap
+static cl::opt<unsigned> PreprocessMaxRegs("fa-preprocess-max-registers", cl::init(80),
+    cl::desc("fa-preprocess-regcap: max registers/thread for FA2 dot_do_o kernels only"));
+
+// 只给独立的反向预处理入口加 PTX .maxnreg；不限制主 attention 内核的寄存器。
+// LLVM 19 使用 nvvm.annotations（后续 LLVM 版本改用了函数属性）。不改任何数值指令。
+struct PreprocessRegCapPass : PassInfoMixin<PreprocessRegCapPass> {
+  PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    if (PreprocessMaxRegs < 16 || PreprocessMaxRegs > 255)
+      report_fatal_error("--fa-preprocess-max-registers must be in [16,255]", false);
+    unsigned Changed = 0;
+    for (Function &F : M) {
+      if (!isKernel(F) || !F.getName().contains("flash_bwd_dot_do_o_kernel"))
+        continue;
+      auto *N = M.getOrInsertNamedMetadata("nvvm.annotations");
+      Metadata *Limit = ConstantAsMetadata::get(ConstantInt::get(Type::getInt32Ty(M.getContext()), PreprocessMaxRegs));
+      bool Found = false;
+      for (unsigned I = 0; I < N->getNumOperands(); ++I) {
+        MDNode *Old = N->getOperand(I);
+        if (!Old->getNumOperands())
+          continue;
+        auto *V = dyn_cast_or_null<ValueAsMetadata>(Old->getOperand(0).get());
+        if (!V || V->getValue() != &F)
+          continue;
+        SmallVector<Metadata *, 8> Ops;
+        for (const MDOperand &Op : Old->operands())
+          Ops.push_back(Op.get());
+        bool Update = false;
+        for (unsigned J = 1; J + 1 < Ops.size(); J += 2)
+          if (auto *Key = dyn_cast_or_null<MDString>(Ops[J]); Key && Key->getString() == "maxnreg") {
+            Found = true;
+            if (Ops[J + 1] != Limit)
+              Ops[J + 1] = Limit, Update = true;
+          }
+        if (Update)
+          N->setOperand(I, MDNode::get(M.getContext(), Ops)), ++Changed;
+      }
+      if (!Found) {
+        N->addOperand(MDNode::get(M.getContext(), {ValueAsMetadata::get(&F), MDString::get(M.getContext(), "maxnreg"), Limit}));
+        ++Changed;
+      }
+    }
+    if (Verbose && Changed)
+      errs() << "fa-preprocess-regcap: " << Changed << " annotations set to " << PreprocessMaxRegs << " registers\n";
+    return Changed ? PreservedAnalyses::none() : PreservedAnalyses::all();
+  }
+};
+
+// ---------------------------------------------------------------- fa-nneg-sext
+struct NNegSExtPass : PassInfoMixin<NNegSExtPass> {
+  PreservedAnalyses run(Function &F, FunctionAnalysisManager &) {
+    SmallVector<ZExtInst *, 64> Work;
+    for (Instruction &I : instructions(F))
+      if (auto *Z = dyn_cast<ZExtInst>(&I); Z && Z->hasNonNeg() && Z->getType()->isIntegerTy())
+        Work.push_back(Z);
+    for (ZExtInst *Z : Work) {
+      Value *S = CastInst::Create(Instruction::SExt, Z->getOperand(0), Z->getType(), "", Z->getIterator());
+      S->takeName(Z);
+      Z->replaceAllUsesWith(S);
+      Z->eraseFromParent();
+    }
+    if (Verbose && !Work.empty())
+      errs() << "fa-nneg-sext: " << Work.size() << " zext nneg -> sext in " << F.getName() << "\n";
+    if (Work.empty())
+      return PreservedAnalyses::all();
+    PreservedAnalyses PA;
+    PA.preserveSet<CFGAnalyses>();
+    return PA;
+  }
+};
+
+// ---------------------------------------------------------------- default<O3> 的编辑
+static cl::list<std::string> SkipPasses("fa-skip", cl::CommaSeparated,
+                                        cl::desc("passes of the default pipeline to skip (pass names); the part "
+                                                 "inserted with --fa-optimizer-last still runs them"));
+static cl::opt<std::string> StartPipeline("fa-pipeline-start", cl::init(""),
+                                          cl::desc("module pipeline inserted at the PipelineStart extension point"));
+static cl::opt<std::string> LastPipeline("fa-optimizer-last", cl::init(""),
+                                         cl::desc("module pipeline inserted at the OptimizerLast extension point"));
+
+static bool InLastPipeline = false; // --fa-optimizer-last 的部分开始运行后不再跳过
+
+// --fa-optimizer-last 的第一个 pass：默认流水线（含其中所有函数的函数级 pass）此时已经运行完
+struct EnterLastPipelinePass : PassInfoMixin<EnterLastPipelinePass> {
+  PreservedAnalyses run(Module &, ModuleAnalysisManager &) {
+    InLastPipeline = true;
+    return PreservedAnalyses::all();
+  }
+  static bool isRequired() { return true; }
+};
+
+static void addPipeline(PassBuilder &PB, ModulePassManager &MPM, StringRef Text, StringRef Option) {
+  if (auto Err = PB.parsePassPipeline(MPM, Text))
+    report_fatal_error(Twine("--") + Option + ": " + toString(std::move(Err)), false);
+}
+
+static void registerPipelineEdits(PassBuilder &PB) {
+  PassInstrumentationCallbacks *PIC = PB.getPassInstrumentationCallbacks();
+  if (!PIC && !SkipPasses.empty())
+    report_fatal_error("--fa-skip: this tool gives plugins no pass instrumentation", false);
+  if (PIC)
+    PIC->registerShouldRunOptionalPassCallback([PIC](StringRef ClassName, Any) {
+      if (SkipPasses.empty() || InLastPipeline)
+        return true;
+      StringRef Name = PIC->getPassNameForClassName(ClassName);
+      return llvm::none_of(SkipPasses, [&](const std::string &S) { return Name == S; });
+    });
+  PB.registerPipelineStartEPCallback([&PB](ModulePassManager &MPM, OptimizationLevel) {
+    if (!StartPipeline.empty())
+      addPipeline(PB, MPM, StartPipeline, "fa-pipeline-start");
+  });
+  PB.registerOptimizerLastEPCallback([&PB](ModulePassManager &MPM, OptimizationLevel) {
+    if (LastPipeline.empty())
+      return;
+    MPM.addPass(EnterLastPipelinePass());
+    addPipeline(PB, MPM, LastPipeline, "fa-optimizer-last");
+  });
+}
+
 } // namespace
 
 extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
@@ -643,15 +1394,48 @@ extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
                     FPM.addPass(IfConvertPass());
                     return true;
                   }
+                  if (Name == "fa-smem-remat") {
+                    FPM.addPass(SmemRematPass());
+                    return true;
+                  }
+                  if (Name == "fa-smem-narrow") {
+                    FPM.addPass(SmemNarrowPass());
+                    return true;
+                  }
+                  if (Name == "fa-offset-remat") {
+                    FPM.addPass(OffsetRematPass());
+                    return true;
+                  }
+                  if (Name == "fa-mma-order") {
+                    FPM.addPass(MmaOrderPass());
+                    return true;
+                  }
+                  if (Name == "fa-merge-tail-stores") {
+                    FPM.addPass(MergeTailStoresPass());
+                    return true;
+                  }
+                  if (Name == "fa-sink-half-converts") {
+                    FPM.addPass(SinkHalfConvertsPass());
+                    return true;
+                  }
+                  if (Name == "fa-nneg-sext") {
+                    FPM.addPass(NNegSExtPass());
+                    return true;
+                  }
                   return false;
                 });
             PB.registerPipelineParsingCallback(
                 [](StringRef Name, ModulePassManager &MPM, ArrayRef<PassBuilder::PipelineElement>) {
+                  if (Name == "fa-preprocess-regcap") {
+                    MPM.addPass(PreprocessRegCapPass());
+                    return true;
+                  }
                   if (Name == "fa-smem-align") {
                     MPM.addPass(SmemAlignPass());
                     return true;
                   }
                   return false;
                 });
+            registerPipelineEdits(PB);
           }};
 }

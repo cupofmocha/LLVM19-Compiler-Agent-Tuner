@@ -19,17 +19,20 @@ wget https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.3/LLVM-
 (cd toolchain && mv ../LLVM-19.1.3-Linux-X64.tar.xz . && sha256sum -c LLVM-19.1.3-Linux-X64.tar.xz.sha256 &&
  tar -xf LLVM-19.1.3-Linux-X64.tar.xz && mv LLVM-19.1.3-Linux-X64 llvm-19.1.3 && rm LLVM-19.1.3-Linux-X64.tar.xz)
 
-# 3. Python environment of the agent
+# 3. The opt pass plugin (the agent's pipeline choices load it; any C++17 compiler)
+(cd pass-plugin && ./build.sh)
+
+# 4. Python environment of the agent
 python3 -m venv --system-site-packages autotuner/tuning-agent/.venv
 autotuner/tuning-agent/.venv/bin/pip install -r autotuner/tuning-agent/requirements.txt pytest
 
-# 4. Machine-specific paths in autotuner/project-fa.yaml:
+# 5. Machine-specific paths in autotuner/project-fa.yaml:
 #    toolchain.opt / toolchain.llc -> <this folder>/toolchain/llvm-19.1.3/bin/opt and .../llc
 #    toolchain.ptxas               -> ptxas of CUDA 12.0
 #    evaluator.python              -> a Python with PyTorch (CUDA build)
 #    nvcc uses g++-12 as host compiler (CUDA 12.0 does not support GCC 13); override with NVCC_CCBIN=...
 
-# 5. Check, then tune
+# 6. Check, then tune
 autotuner/tuning-agent/.venv/bin/python -m pytest -q tests autotuner/tests
 ./optagent run --file flash_fwd_hdim64_fp16_sm80.cu                   # one kernel file
 ./batch.sh flash_fwd_hdim128_bf16_sm80:30 flash_bwd_hdim64_fp16_sm80:90   # several, with a progress bar
@@ -50,6 +53,8 @@ discover  opt/llc: --help-hidden (types) + --print-all-options (defaults); ptxas
    │      discovery.yaml (13 of the 40 options in `ptxas --help`; ptxas prints no defaults or value lists)
    │      filter (include patterns, exclude other targets / debug / numerics-changing / ABI options)
    │      values: bool → flipped, number → default × ¼, ×4, ×16 (0 → 1, 16), enum → the other choices
+   │      + pipeline choices (discovery.yaml `pipelines`): one opt option `pipeline` whose values edit
+   │        default<O3> through the pass plugin; always given to the search
    ▼
 screen    compile only: does the candidate change the final cubin? One candidate per compile (exact), within
    │      a time budget (screening.minutes, default 30): cheap llc/ptxas first, then opt by priority.
@@ -57,14 +62,87 @@ screen    compile only: does the candidate change the final cubin? One candidate
    ▼
 rank      GPU (autotuner evaluator: FA-API validation incl. kernel coverage + paired timing), two rounds:
    │      1) each binary-changing candidate alone vs the default build; 2) every safe value of those options
-   │      on top of the best flag from round 1. Keep the top N options by the better of the two scores.
+   │      on top of the best flag from round 1. Keep the top N options by the better of the two scores; options
+   │      whose best value builds the same cubin as a higher-ranked option's share its slot
    ▼
-search    tuning-agent on the selected options: TPE (opt) + grid refinement (llc/ptxas) + ablation +
-   │      confirmation on held-out shapes with the accuracy and kernel-coverage gate → RECOMMENDATION.md
+search    tuning-agent on the selected options: TPE (opt) + grid refinement (llc/ptxas) + polish (each
+   │      llc/ptxas value changed one at a time on the best, incl. cheap values that passed ranking but were
+   │      not selected) + ablation + confirmation on held-out shapes with the accuracy and kernel-coverage
+   │      gate → RECOMMENDATION.md; a rerun first measures the previous recommendation and its one-step
+   │      pipeline extensions
    ▼
 nvcc      the same file compiled by nvcc with FlashAttention's setup.py flags (not tuned), measured head to
           head: nvcc vs clang -O3, and tuned clang vs nvcc (same evaluator, validation, paired timing)
 ```
+
+## Optional nvcc-target search mode
+
+For a kernel that has already completed the normal flow, enable the separate mode with `--target-nvcc`:
+
+```bash
+./optagent run --file flash_fwd_hdim96_bf16_sm80.cu --target-nvcc
+# Explicit target and total wall-clock budget (including final validation):
+./optagent run --file flash_fwd_hdim96_bf16_sm80.cu --target-nvcc --target-speedup 1.05 --target-minutes 300
+```
+
+The default target is **1.03x vs nvcc**, with a **300-minute total budget**. `discovery.yaml: target_search`
+contains the remaining controls; `--target-seed` changes the Optuna/random seed. The default mode is unchanged.
+Do not combine this mode with phase redo/only/until flags or `--parallel`.
+
+This mode freezes the existing raw IR, tuned build, nvcc build, and tested search space. It reuses the compile
+cache but creates a separate timestamped run and Optuna SQLite database under
+`LLVM19_kernel_results/<kernel>/target-runs/`. Every invocation preserves the previous run. It does not modify
+the normal phase checkpoints, recommendation, or Excel workbook. To discover new option values or new custom
+passes, first run the normal discovery/screening process; this mode searches the already-tested space.
+
+The loop searches opt/llc/ptxas jointly with multivariate TPE. At most one in every three proposals is forced
+local refinement (`local_every`); the other slots use TPE, including after a plateau broadens exploration.
+Every 12 distinct valid changed binaries, it retests the current search winner. Only a correct, independently
+retested improvement of at least 0.5% replaces the local center and clears its old queued neighbours.
+Local refinement learns from this run's measurements: if two different values of an option produce distinct
+binaries with speedup scores more than 10% below the center in the same context, its remaining single-option neighbours get
+lower priority. This is not a global blacklist: changing other settings creates a different context, and TPE
+can still propose any tested value. `local_bad_values` and `local_regression_fraction` control this rule.
+Historical results seed configurations only; today's measurements all compare directly with the fixed nvcc
+binary. A duplicate cubin reuses its measured score from this run, including scores below 1.
+
+Initial screening is reused, not repeated per trial. Each new configuration passes through opt, llc and
+ptxas, reusing unchanged stages from the compile cache. A new cubin runs accuracy, coverage and paired GPU
+timing tests; a known cubin reuses its score. Exact known configurations skip compilation as well. Independent
+checkpoint/final confirmation runs do not reuse timing scores.
+
+GPU0 is checked once at startup. Compilations can run in parallel; GPU evaluations use the cooperative lock
+and inherit that startup record. There is no per-trial idle check or runtime monitor. Compiler and evaluator
+process groups have deadline-aware timeouts, including CUDA worker children. A budget interruption is not
+cached as a bad compiler configuration.
+
+The default reserves 20% of the budget (at most 60 minutes) for final validation. Up to three finalists,
+including the original incumbent, are independently measured in three fresh processes. The selected config
+then sees four additional reserved shapes, also in three fresh processes. Those reserved timings are never
+fed back to Optuna or used to pick another finalist; they are reserved for this invocation, not claimed to be
+globally unseen. Numerical-reference, output-guard, input-immutability and kernel-coverage checks remain;
+per-case output/LSE errors cannot exceed the initial tuned build's errors by more than 1e-6.
+
+Stopping reasons are explicit:
+
+- `target_reached`: every independent full-suite and reserved-shape repeat reaches the target, with no
+  workload below 0.98x and no accuracy regression.
+- `budget_exhausted`: the global deadline is reached, or exploration reaches the reserved finalization period.
+- `stagnated`: after at least 40 valid distinct binaries, no independently checked improvement of at least
+  0.5% for 30 further valid binaries and 60 minutes; one broader local phase is attempted first. Repeated
+  proposals of known configurations can also stop a sampler that remains stuck after broadening.
+- `space_exhausted`: the finite configured space has been exhausted.
+- `target_not_confirmed` / `validation_failed`: a provisional search winner fails final checks. Reserved
+  performance results are not recycled into another search round.
+- `invalid_baseline` / `runtime_failed` / `interrupted`: preserve partial evidence and stop explicitly.
+
+Each run updates `RESULTS.md`, `SUMMARY.json`, individual trial flags/compile times, raw evaluator reports,
+and `optuna.sqlite3`. Final validation can write `best-validated.cubin`; it is never automatically applied.
+If the deadline prevents final confirmation, the report explicitly keeps the existing recommendation.
+On every exit, the terminal and `agent.log` print the best observed trial, score, compile time and config
+overrides, plus the final selection's independent full-suite/reserved results when available. Search scores
+are explicitly provisional; a failed or incomplete final validation is never presented as a confirmed win.
+The same summary is saved in `SUMMARY.json: final_summary` and `RESULTS.md`.
 
 ## Layout
 
@@ -114,12 +192,27 @@ cd llvm-experiment/fa-option-agent
 ./batch.sh --only nvcc flash_fwd_hdim64_fp16_sm80 ...      # add the nvcc comparison to already tuned files (no re-tuning)
 ```
 
+**Pipeline choices.** `discovery.yaml` `pipelines` lists named edits of `default<O3>`, made by the pass plugin
+(`pass-plugin/`, see its README): skip passes of the default pipeline (`--fa-skip`) and insert passes, including
+the plugin's own, at its start and end (`--fa-pipeline-start`, `--fa-optimizer-last`). All other opt flags still
+act on `default<O3>`, so the search combines a pipeline choice with flags. Each choice is a value of one opt option,
+`pipeline` (shown as `pipeline=<name>`; the compile adds `-load-pass-plugin` and the choice's arguments). Choices
+are screened and ranked like other values, first among the opt candidates, and go to the search whether or not
+ranking selects them (`always_search`). The plugin is loaded from a copy named by its content
+(`autotuner/state/plugins/<sha>/`), so a rebuilt plugin never reuses old compiles, and changing the choices or
+rebuilding the plugin reruns all phases (like a changed candidate list).
+
 Each phase writes a checkpoint (`LLVM19_kernel_results/<file>/{discover,screen,rank,search}.json`); `run` skips finished
 phases unless `--redo PHASE` is given (that phase and all later ones are rerun); `--until PHASE` stops after
-that phase. At the end, `run` prints how many options per compiler were found, screened, changed the binary and
+that phase. Before a phase reruns, its checkpoint and the later ones are deleted, so a rerun that stops halfway
+(for example because the GPU is busy) resumes at that phase next time instead of keeping older results. When the
+search reruns, its warm start includes the previous recommendation (its option values join the search even if
+ranking no longer selects them) and that recommendation with each pipeline choice that adds one part to its pipeline
+(names join their parts with `+`, e.g. `late-slp+mem` → `late-slp+mem+narrow`), so a rerun does not lose an earlier
+result to ranking changes or search noise. At the end, `run` prints how many options per compiler were found, screened, changed the binary and
 went into the search (the same table is in `DISCOVERY.md` and `RECOMMENDATION.md`). `--file` takes any of the 48
-FA2 kernel files; without it, `default_file` from `discovery.yaml` is used. The GPU must be idle for `rank` and
-`search` (same rule as `autotuner/fa.py`). By default the LLVM pipeline uses the same numerics as nvcc
+FA2 kernel files; without it, `default_file` from `discovery.yaml` is used. GPU availability is checked once at
+process/batch startup, as described below. By default the LLVM pipeline uses the same numerics as nvcc
 `--use_fast_math` (`frontend_flags` and the `nvptx-prec-*` options in `discovery.yaml`; the reason and the
 experiment results are in the comment at `NVCC_FLAGS` in `autotuner/build.py`).
 
@@ -130,6 +223,16 @@ flags, compile time (baseline and suggested), confirmed speedup (all shapes and 
 change, kernel error (suggested, baseline) with the plain PyTorch fp16 error for the same worst case,
 accuracy and agent run time; a `Notes` sheet defines each column. `run` updates it after the
 search; `summary` rebuilds it from saved results.
+
+**GPU availability: startup only.** `batch.sh` checks GPU0 once before starting any kernel. A standalone
+`optagent run` or `autotuner/evaluate.py` checks once at its own startup. Three consecutive samples one
+second apart must show no foreign compute processes and at most 5% utilization; the check waits up to
+60 seconds. `FA_GPU_STARTUP_REPORT` points to the saved JSON record inherited by all stages, kernels,
+retries and evaluator workers in that process tree. They reuse that record, without further idle checks
+or runtime monitoring. Reports label `gpu_isolation.mode` as `startup-only` and `runtime_monitoring` as
+false; `clean` describes the startup check only. The project's GPU locks still serialize its own GPU work.
+Batch records are stored in `LLVM19_kernel_results/logs/gpu-startup-*.json`; standalone records are in
+`autotuner/state/gpu-checks/`. Historical reports retain their original monitoring mode.
 
 Outputs in `LLVM19_kernel_results/<file>/`:
 

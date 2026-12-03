@@ -4,7 +4,9 @@ import json
 import sys
 
 EFFECTS = {"--inlinehint-threshold=5000": 1.15, "--pragma-unroll-threshold=4096": 1.03,
-           "--maxrregcount=232": 0.9, "--unroll-threshold=600": 0.97}
+           "--maxrregcount=232": 0.9, "--unroll-threshold=600": 0.97,
+           "--nvptx-prec-divf32=0": 1.02,  # 只在 test_polish 的项目中出现
+           "--simplifycfg-sink-common=false": 1.02}
 SHAPES = {"default": [[2, 128, 128, 8], [2, 512, 512, 8]],
           "extended": [[2, 128, 128, 8], [2, 512, 512, 8], [1, 1024, 1024, 8]]}
 

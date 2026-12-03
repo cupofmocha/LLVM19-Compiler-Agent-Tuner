@@ -13,7 +13,9 @@ import json
 import math
 import subprocess
 import threading
+import time
 from pathlib import Path
+from .deadline import BudgetExpired, remaining, run_bounded
 
 
 class EvalError(Exception):
@@ -34,14 +36,32 @@ class GpuLock:
 
     _thread_lock = threading.Lock()
 
-    def __init__(self, project):
+    def __init__(self, project, deadline=None):
         self.path = project.state / "gpu.lock"
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.deadline = deadline
 
     def __enter__(self):
-        self._thread_lock.acquire()
+        if self.deadline is None:
+            self._thread_lock.acquire()
+        elif not self._thread_lock.acquire(timeout=remaining(self.deadline)):
+            raise BudgetExpired("time budget exhausted waiting for GPU lock")
         self._fh = open(self.path, "w")
-        fcntl.flock(self._fh, fcntl.LOCK_EX)
+        try:
+            if self.deadline is None:
+                fcntl.flock(self._fh, fcntl.LOCK_EX)
+            else:
+                while True:
+                    remaining(self.deadline)
+                    try:
+                        fcntl.flock(self._fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        time.sleep(min(.1, remaining(self.deadline)))
+        except BaseException:
+            self._fh.close()
+            self._thread_lock.release()
+            raise
         return self
 
     def __exit__(self, *exc):
@@ -69,7 +89,7 @@ def gpu_busy(project):
     return None
 
 
-def run_evaluator(project, kernel, candidate, baseline, profile, rounds, output):
+def run_evaluator(project, kernel, candidate, baseline, profile, rounds, output, deadline=None):
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     timeout = int(project.evaluator.get("timeout", 240))
@@ -80,8 +100,12 @@ def run_evaluator(project, kernel, candidate, baseline, profile, rounds, output)
     }
     command = [project._fill(a, **values) for a in project.evaluator["command"]]
     try:
-        proc = subprocess.run(command, capture_output=True, text=True, timeout=timeout + 60,
-                              cwd=str(project.root))
+        if deadline is None:
+            proc = subprocess.run(command, capture_output=True, text=True, timeout=timeout + 60,
+                                  cwd=str(project.root))
+        else:
+            proc = run_bounded(command, capture_output=True, text=True, timeout=timeout + 60,
+                               deadline=deadline, cwd=str(project.root))
     except subprocess.TimeoutExpired:
         raise EvalError("runtime", "evaluator timed out")
     try:

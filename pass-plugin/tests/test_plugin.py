@@ -179,6 +179,31 @@ def chain_ir():
 
 CHAIN = chain_ir()
 
+# 循环外计算、循环内使用的共享内存地址（bwd 写 P/dS 的模式），以及一个全局内存地址（不处理）
+REMAT = HEAD + """
+define void @remat(i32 %n, i16 %v, ptr addrspace(1) %g) {
+entry:
+  %t = call i32 @llvm.nvvm.read.ptx.sreg.tid.x()
+  %z = zext nneg i32 %t to i64
+  %a = getelementptr inbounds i16, ptr addrspace(3) @smem, i64 %z
+  %b = getelementptr inbounds i8, ptr addrspace(3) %a, i64 512
+  %gp = getelementptr inbounds i16, ptr addrspace(1) %g, i64 %z
+  store i16 %v, ptr addrspace(3) %a, align 2
+  br label %loop
+loop:
+  %i = phi i32 [ 0, %entry ], [ %i1, %loop ]
+  store i16 %v, ptr addrspace(3) %a, align 2
+  store i16 %v, ptr addrspace(3) %b, align 2
+  store i16 %v, ptr addrspace(1) %gp, align 2
+  %i1 = add i32 %i, 1
+  %c = icmp slt i32 %i1, %n
+  br i1 %c, label %loop, label %exit
+exit:
+  store i16 %v, ptr addrspace(3) %b, align 2
+  ret void
+}
+"""
+
 
 def opt(ir, passes):
     return subprocess.run([str(OPT), f"-load-pass-plugin={PLUGIN}", f"-passes={passes}", "-S", "-o", "-"],
@@ -263,6 +288,258 @@ define float @check(float %x) {{
                 body = opt(CHAIN.replace("define float @chain", "define internal float @chain") + call, passes)
                 results.append(body.split("define float @check")[1].split("ret float ")[1].split("\n")[0])
             self.assertEqual(results[0], results[1], (need, c0, c1, limit))
+
+    def test_smem_remat(self):
+        out = opt(REMAT, "function(fa-smem-remat),verify")
+        entry, rest = out.split("loop:")
+        loop, exit_ = rest.split("exit:")
+        # 循环内重新计算 64 位部分（zext、两个 GEP），循环外只剩 32 位的 %t（复制品的名字带编号）
+        self.assertRegex(loop, r"%z\.remat\d* = zext nneg i32 %t to i64")
+        self.assertRegex(loop, r"%a\.remat\d* = getelementptr inbounds i16, ptr addrspace\(3\) @smem, i64 %z\.remat")
+        self.assertRegex(loop, r"%b\.remat\d* = getelementptr inbounds i8, ptr addrspace\(3\) %a\.remat\d*, i64 512")
+        self.assertRegex(loop, r"store i16 %v, ptr addrspace\(3\) %b\.remat")
+        self.assertRegex(exit_, r"store i16 %v, ptr addrspace\(3\) %b\.remat")  # 循环后的使用也重新计算
+        self.assertIn("store i16 %v, ptr addrspace(3) %a, align 2", entry)  # 同一块中的使用不变
+        self.assertNotIn("%b = ", entry)  # 不再使用的原地址被删除
+        self.assertIn("store i16 %v, ptr addrspace(1) %gp", loop)  # 全局内存地址不处理
+
+    def test_smem_narrow(self):
+        # CuTe 的 32 位共享内存地址：trunc(ptrtoint(gep ...)) → 32 位计算；lshr 不能缩窄（高位会移进来）
+        ir = HEAD + """
+define i32 @narrow(i32 %t, ptr addrspace(3) %q, ptr addrspace(3) %p) {
+  %z = zext nneg i32 %t to i64
+  %s = shl nuw nsw i64 %z, 3
+  %i = add nuw nsw i64 %s, 5
+  %a = getelementptr inbounds i16, ptr addrspace(3) %q, i64 %i
+  %b = getelementptr inbounds i8, ptr addrspace(3) %a, i64 64
+  %pb = ptrtoint ptr addrspace(3) %b to i64
+  %tb = trunc i64 %pb to i32
+  store i16 0, ptr addrspace(3) %b, align 2
+  %h = lshr i64 %i, 1
+  %c = getelementptr inbounds i16, ptr addrspace(3) %p, i64 %h
+  %pc = ptrtoint ptr addrspace(3) %c to i64
+  %tc = trunc i64 %pc to i32
+  %r = add i32 %tb, %tc
+  ret i32 %r
+}
+"""
+        out = opt(ir, "function(fa-smem-narrow),verify")
+        self.assertNotIn("%tb = trunc", out)
+        self.assertIn("%s.lo = shl i32 %t, 3", out)  # 不带 nuw/nsw：32 位运算可能回绕
+        self.assertIn("%i.lo = add i32 %s.lo, 5", out)
+        self.assertIn("store i16 0, ptr addrspace(3) %b", out)  # 访存的 64 位指针不变
+        self.assertIn("trunc i64 %h to i32", out)  # lshr：截断原值
+        # 语义：包括 32 位回绕的输入，结果与原函数逐位相同（opt 常量折叠）
+        for t in (7, 0x7FFFFFFF, 0xFFFFFFF0):
+            call = (f"define i32 @check() {{\n  %r = call i32 @narrow(i32 {t - (1 << 32) if t >= 1 << 31 else t}, "
+                    "ptr addrspace(3) inttoptr (i64 4096 to ptr addrspace(3)), "
+                    "ptr addrspace(3) inttoptr (i64 81920 to ptr addrspace(3)))\n  ret i32 %r\n}\n")
+            results = []
+            for passes in ("function(fa-smem-narrow),inline,function(instcombine)", "inline,function(instcombine)"):
+                body = opt(ir.replace("define i32 @narrow", "define internal i32 @narrow") + call, passes)
+                results.append(body.split("define i32 @check")[1].split("ret i32 ")[1].split("\n")[0])
+            self.assertEqual(results[0], results[1], t)
+            self.assertRegex(results[0], r"^-?\d+$")  # 折叠成常量
+
+    def test_nneg_sext_lets_the_constant_offset_split(self):
+        # FA2 bwd192 的 P/dS 共享内存存储：instcombine 把 sext(add nsw sel, 512) 改成 zext nneg；
+        # llc 的 SeparateConstOffsetFromGEP 不能把 512 从 zext 中分离（add 没有 nuw），改回 sext 后可以
+        ir = HEAD + """
+define void @st(i1 %c, ptr addrspace(3) %base, i32 %v) {
+  %sel = select i1 %c, i32 8, i32 -8
+  %i = add nsw i32 %sel, 512
+  %z = zext nneg i32 %i to i64
+  %p = getelementptr inbounds i16, ptr addrspace(3) %base, i64 %z
+  store i32 %v, ptr addrspace(3) %p, align 4
+  %w = zext i32 %v to i64
+  %q = getelementptr inbounds i8, ptr addrspace(3) %base, i64 %w
+  store i32 %v, ptr addrspace(3) %q, align 4
+  ret void
+}
+"""
+        out = opt(ir, "function(fa-nneg-sext),verify")
+        self.assertIn("%z = sext i32 %i to i64", out)
+        self.assertIn("%w = zext i32 %v to i64", out)  # 没有 nneg 的 zext 不变
+        self.assertNotIn("zext nneg", out)
+        before = opt(ir, "function(separate-const-offset-from-gep)")
+        after = opt(ir, "function(fa-nneg-sext,separate-const-offset-from-gep)")
+        self.assertNotRegex(before, r"i64 1024\b")
+        self.assertRegex(after, r"getelementptr inbounds i8, ptr addrspace\(3\) %\w+, i64 1024")
+
+    def test_merge_tail_stores_restores_vectorization(self):
+        # 两条分支的第一项 store 留在前驱中，其余项在汇合处；合并后 LSV 能恢复 128 位 store。
+        ir = HEAD + """
+define void @tail(i1 %c, ptr addrspace(1) %p, i64 %x, i64 %y, i64 %z) {
+entry:
+  br i1 %c, label %a, label %b
+a:
+  store i64 %x, ptr addrspace(1) %p, align 16
+  br label %join
+b:
+  store i64 %y, ptr addrspace(1) %p, align 16
+  br label %join
+join:
+  %q = getelementptr i8, ptr addrspace(1) %p, i64 8
+  store i64 %z, ptr addrspace(1) %q, align 8
+  ret void
+}
+"""
+        merged = opt(ir, "function(fa-merge-tail-stores),verify")
+        self.assertEqual(merged.count("store i64"), 2)
+        self.assertIn("phi i64", merged)
+        self.assertNotIn("store", merged.split("a:")[1].split("join:")[0])
+        vectorized = opt(ir, "function(fa-merge-tail-stores,load-store-vectorizer),verify")
+        self.assertIn("store <2 x i64>", vectorized)
+        self.assertEqual(vectorized.count("\n  store "), 1)
+        # 两条路径的对齐保证取较小值，不能人为提高。
+        different_align = opt(ir.replace("store i64 %y, ptr addrspace(1) %p, align 16",
+                                         "store i64 %y, ptr addrspace(1) %p, align 4"),
+                              "function(fa-merge-tail-stores),verify")
+        self.assertRegex(different_align, r"store i64 %fa.store, ptr addrspace\(1\) %p, align 4")
+
+    def test_merge_tail_stores_reuses_equivalent_pointer_phi(self):
+        # 真实 FA2 模式：两个入边的地址不同，join 已有指针 phi；展平 GEP 需证明与各入值等价。
+        ir = HEAD + """
+define void @tails(i1 %c, ptr addrspace(1) %p, ptr addrspace(1) %q, i64 %x, i64 %y, i64 %z) {
+entry:
+  br i1 %c, label %a, label %b
+a:
+  %a0 = getelementptr i8, ptr addrspace(1) %p, i64 8
+  %a1 = getelementptr i8, ptr addrspace(1) %a0, i64 8
+  %aflat = getelementptr i8, ptr addrspace(1) %p, i64 16
+  store i64 %x, ptr addrspace(1) %aflat, align 16
+  br label %join
+b:
+  %b0 = getelementptr i8, ptr addrspace(1) %q, i64 24
+  %b1 = getelementptr i8, ptr addrspace(1) %b0, i64 -8
+  %bflat = getelementptr i8, ptr addrspace(1) %q, i64 16
+  store i64 %y, ptr addrspace(1) %bflat, align 16
+  br label %join
+join:
+  %base = phi ptr addrspace(1) [ %a1, %a ], [ %b1, %b ]
+  %tail = getelementptr i8, ptr addrspace(1) %base, i64 8
+  store i64 %z, ptr addrspace(1) %tail, align 8
+  ret void
+}
+"""
+        merged = opt(ir, "function(fa-merge-tail-stores),verify")
+        self.assertIn("store i64 %fa.store, ptr addrspace(1) %base, align 16", merged)
+        vectorized = opt(ir, "function(fa-merge-tail-stores,load-store-vectorizer),verify")
+        self.assertIn("store <2 x i64>", vectorized)
+        # 仅一个入边的地址不等价时拒绝合并。
+        different = opt(ir.replace("%p, i64 16", "%p, i64 32"), "function(fa-merge-tail-stores),verify")
+        self.assertNotIn("%fa.store", different)
+
+    def test_merge_tail_stores_rejects_memory_reordering(self):
+        ir = HEAD + """
+declare void @observe()
+define void @tail(i1 %c, ptr addrspace(1) %p, ptr addrspace(1) %q) {
+entry:
+  br i1 %c, label %a, label %b
+a:
+  store i32 1, ptr addrspace(1) %p, align 4
+  call void @observe()
+  br label %join
+b:
+  store i32 2, ptr addrspace(1) %p, align 4
+  br label %join
+join:
+  ret void
+}
+"""
+        # store 后的调用可能读到原 store，不能把 store 越过调用下沉。
+        out = opt(ir, "function(fa-merge-tail-stores),verify")
+        self.assertNotIn("fa.store", out)
+        self.assertEqual(out.count("store i32"), 2)
+        plain = ir.replace("  call void @observe()\n", "")
+        for unsafe in (plain.replace("store i32 2, ptr addrspace(1) %p", "store i32 2, ptr addrspace(1) %q"),
+                       plain.replace("store i32", "store volatile i32"),
+                       plain.replace("store i32 1, ptr addrspace(1) %p, align 4",
+                                     "store atomic i32 1, ptr addrspace(1) %p monotonic, align 4")):
+            out = opt(unsafe, "function(fa-merge-tail-stores),verify")
+            self.assertNotIn("fa.store", out)
+
+    def test_sink_half_converts_only_moves_exact_pure_templates(self):
+        ir = HEAD + r'''
+define float @converts(i32 %p, float %x) {
+entry:
+  %lo = call float asm "{.reg .f16 low,high;\0A  mov.b32 {low,high},$1;\0A  cvt.f32.f16 $0, low;}\0A", "=f,r"(i32 %p)
+  %hi = call float asm "{.reg .f16 low,high;\0A  mov.b32 {low,high},$1;\0A  cvt.f32.f16 $0, high;}\0A", "=f,r"(i32 %p)
+  %other = fmul float %x, 2.0
+  %a = fadd float %other, %hi
+  %b = fadd float %a, %lo
+  ret float %b
+}
+'''
+        out = opt(ir, "function(fa-sink-half-converts),verify")
+        self.assertLess(out.index("%other ="), out.index("%hi ="))
+        self.assertLess(out.index("%hi ="), out.index("%a ="))
+        self.assertLess(out.index("%a ="), out.index("%lo ="))
+        self.assertLess(out.index("%lo ="), out.index("%b ="))
+        self.assertEqual(out.count("call float asm"), 2)  # 只移动，不改指令或运算次序
+        volatile = opt(ir.replace("call float asm", "call float asm sideeffect"),
+                       "function(fa-sink-half-converts),verify")
+        self.assertLess(volatile.index("%hi ="), volatile.index("%other ="))
+        unknown = opt(ir.replace("cvt.f32.f16", "cvt.rn.f32.f16"),
+                      "function(fa-sink-half-converts),verify")
+        self.assertLess(unknown.index("%hi ="), unknown.index("%other ="))
+
+    def test_preprocess_regcap_is_scoped_and_idempotent(self):
+        ir = HEAD + """
+define void @flash_bwd_dot_do_o_kernel_test() { ret void }
+define void @flash_bwd_dq_dk_dv_main() { ret void }
+define void @flash_bwd_dot_do_o_kernel_not_an_entry() { ret void }
+!nvvm.annotations = !{!0, !1, !2}
+!0 = !{ptr @flash_bwd_dot_do_o_kernel_test, !"kernel", i32 1}
+!1 = !{ptr @flash_bwd_dq_dk_dv_main, !"kernel", i32 1}
+!2 = !{ptr @flash_bwd_dq_dk_dv_main, !"maxnreg", i32 255}
+"""
+        out = opt(ir, "fa-preprocess-regcap,fa-preprocess-regcap,verify")
+        self.assertEqual(out.count('!"maxnreg", i32 80'), 1)
+        self.assertIn('ptr @flash_bwd_dot_do_o_kernel_test, !"maxnreg", i32 80', out)
+        self.assertIn('ptr @flash_bwd_dq_dk_dv_main, !"maxnreg", i32 255', out)
+        # 目标若已有上限，则替换原值，避免多个冲突标注；其他 key 保留。
+        previous = ir.replace('!0 = !{ptr @flash_bwd_dot_do_o_kernel_test, !"kernel", i32 1}',
+                             '!0 = !{ptr @flash_bwd_dot_do_o_kernel_test, !"kernel", i32 1, !"maxnreg", i32 112}')
+        changed = opt(previous, "fa-preprocess-regcap,verify")
+        self.assertNotIn('!"maxnreg", i32 112', changed)
+        self.assertIn('!"kernel", i32 1, !"maxnreg", i32 80', changed)
+        # 实际 LLVM19 后端输出 .maxnreg，不能只验证 IR 上有文字。
+        llc = OPT.with_name("llc")
+        ptx = subprocess.run([str(llc), '-march=nvptx64', '-mcpu=sm_86', '-o', '-'],
+                             input=out, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(ptx.count('.maxnreg 80'), 1)
+        self.assertEqual(ptx.count('.maxnreg 255'), 1)
+
+    def test_default_pipeline_edits(self):
+        # 两个相邻的 half 加法：O3 的 SLP 合并为 <2 x half>
+        ir = HEAD + """
+define void @slp(ptr %a, ptr %b) {
+  %a1p = getelementptr half, ptr %a, i64 1
+  %b1p = getelementptr half, ptr %b, i64 1
+  %x0 = load half, ptr %a, align 4
+  %x1 = load half, ptr %a1p, align 2
+  %s0 = fadd half %x0, 0xH3C00
+  %s1 = fadd half %x1, 0xH3C00
+  store half %s0, ptr %b, align 4
+  store half %s1, ptr %b1p, align 2
+  ret void
+}
+"""
+
+        def o3(*flags, module=ir):
+            return subprocess.run([str(OPT), "-mcpu=sm_86", f"-load-pass-plugin={PLUGIN}", *flags,
+                                   "-passes=default<O3>", "-S", "-o", "-"],
+                                  input=module, capture_output=True, text=True, check=True).stdout
+        self.assertIn("<2 x half>", o3())
+        self.assertNotIn("<2 x half>", o3("--fa-skip=slp-vectorizer"))  # 原位置跳过
+        self.assertIn("<2 x half>", o3("--fa-skip=slp-vectorizer", "--fa-optimizer-last=function(slp-vectorizer)"))
+        smem = o3("--fa-pipeline-start=fa-smem-align", module=DEEP).split("@smem = ")[1].split("\n")[0]
+        self.assertIn("align 16", smem)  # 扩展点上可以使用本插件的 pass
+        bad = subprocess.run([str(OPT), f"-load-pass-plugin={PLUGIN}", "--fa-optimizer-last=function(nope)",
+                              "-passes=default<O3>", "-disable-output"], input=ir, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("--fa-optimizer-last: unknown function pass 'nope'", bad.stderr)
 
     def test_param_global(self):
         out = opt(PARAM, "function(fa-param-global,infer-address-spaces)")

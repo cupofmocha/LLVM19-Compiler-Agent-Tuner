@@ -100,6 +100,26 @@ class SpecTest(unittest.TestCase):
             self.assertNotEqual(sig2, p.template_signature(opt))
             self.assertEqual(p.match_kernel("/x/k7.raw.bc"), "k7")
 
+    def test_knob_value_with_several_arguments(self):
+        # 例如 opt 的流水线选择：一个取值 = 插件 + 它的选项（顺序不变），报告中显示为 pipeline=<名称>
+        with tempfile.TemporaryDirectory() as tmp:
+            p = make_project(tmp)
+            data = yaml.safe_load(p.path.read_text())
+            data["knobs"] = {"pipe": {"stage": "opt", "flag": "pipeline={}", "values": [None, "late"],
+                                      "args": {"late": ["-load-pass-plugin=x.so", "--x-last=f(a,b)"]}},
+                             **KNOBS}
+            p.path.write_text(yaml.safe_dump(data, sort_keys=False))
+            p = Project(p.path)
+            self.assertEqual(p.stage_flags("opt", {"pipe": "late", "inline_threshold": 500}),
+                             ["-load-pass-plugin=x.so", "--x-last=f(a,b)", "--inline-threshold=500"])
+            self.assertEqual(p.stage_flags("opt", {"pipe": None}), [])
+            self.assertEqual(p.knobs["pipe"].label("late"), "pipeline=late")
+            self.assertEqual(p.knobs["inline_threshold"].label(500), "--inline-threshold=500")
+            data["knobs"]["pipe"]["values"].append("other")  # 没有参数的取值：拒绝
+            p.path.write_text(yaml.safe_dump(data, sort_keys=False))
+            with self.assertRaisesRegex(ValueError, "no args for values"):
+                Project(p.path)
+
     def test_gate(self):
         policy = {"min_geomean_speedup": 1.01, "min_workload_speedup": 0.98, "max_error_growth": 2.0}
         acc = {"candidate": {"max_output_error": 1e-3, "max_lse_error": 1e-4},
@@ -148,6 +168,56 @@ class SpecTest(unittest.TestCase):
                 self.assertEqual(REUSE["seconds"], 0.0)
             finally:
                 REUSE["known"] = None
+
+    def test_polish_tries_cheap_values_left_out_of_the_grid_on_the_best(self):
+        # polish_only 的 knob（排序没有选中的廉价选项）不进入细化网格，只逐个叠加在最好的配置上测量
+        with tempfile.TemporaryDirectory() as tmp:
+            p = make_project(tmp)
+            data = yaml.safe_load(p.path.read_text())
+            data["knobs"] = {**KNOBS, "fast_div": {"stage": "llc", "flag": "--nvptx-prec-divf32={}",
+                                                   "values": [None, 0]}}
+            p.path.write_text(yaml.safe_dump(data, sort_keys=False))
+            p = Project(p.path)
+            kb = KB(p.state)
+            fp, _ = register(p, kb, "k1", Path(tmp) / "k1.raw.bc", "test")
+            rec = Tuner(p, kb, fp, workers=3).run(trials=6, minutes=2, seeds=[(WINNER, "test")],
+                                                  polish_only=["fast_div"])
+            rows = kb.trials(fp)
+            self.assertFalse([r for r in rows if r["origin"] == "refine" and r["config"]["fast_div"] is not None])
+            polish = [r["config"] for r in rows if r["origin"] == "polish"]
+            self.assertTrue(any(c["fast_div"] == 0 and WINNER.items() <= c.items() for c in polish))
+            self.assertEqual(p.non_default(rec["config"]), {**WINNER, "fast_div": 0})
+            self.assertEqual(rec["evidence"]["split"]["polish_only"], ["fast_div"])
+            self.assertIn("tried fast_div only one change at a time", Path(rec["report"]).read_text())
+
+    def test_polish_flips_expensive_on_off_flags_on_the_best(self):
+        # 昂贵阶段的开关：polish_only 的（排序没有选中）不进入 TPE，与 TPE 搜索的开关一起在最好的配置上逐个翻转
+        with tempfile.TemporaryDirectory() as tmp:
+            p = make_project(tmp)
+            data = yaml.safe_load(p.path.read_text())
+            data["knobs"] = {**KNOBS,
+                             "sink_common": {"stage": "opt", "flag": "--simplifycfg-sink-common={}",
+                                             "values": [None, False]},
+                             "negator": {"stage": "opt", "flag": "--instcombine-negator-enabled={}",
+                                         "values": [None, False]}}
+            p.path.write_text(yaml.safe_dump(data, sort_keys=False))
+            p = Project(p.path)
+            kb = KB(p.state)
+            fp, _ = register(p, kb, "k1", Path(tmp) / "k1.raw.bc", "test")
+            tuner = Tuner(p, kb, fp, workers=3)
+            self.assertEqual([k for k in p.knobs if tuner.on_off(k)], ["nvptx_sched4reg", "sink_common", "negator"])
+            rec = tuner.run(trials=6, minutes=2, seeds=[(WINNER, "test")], polish_only=["sink_common"])
+            rows = kb.trials(fp)
+            self.assertFalse([r for r in rows if r["origin"] not in ("polish", "ablation")  # ablation：精简胜者
+                              and r["config"]["sink_common"] is not None])
+            polish = [r["config"] for r in rows if r["origin"] == "polish"]
+            self.assertTrue(any(c["sink_common"] is False and WINNER.items() <= c.items() for c in polish))
+            log = (p.state / "agent.log").read_text()  # TPE 搜索的开关（negator）也翻转；llc 的开关在廉价部分
+            self.assertIn("expensive-stage on/off (sink_common, negator)", log)
+            self.assertEqual(p.non_default(rec["config"]), {**WINNER, "sink_common": False})
+            report = Path(rec["report"]).read_text()
+            self.assertIn("tried sink_common only one change at a time", report)
+            self.assertNotIn("sink_common with TPE", report)
 
     def test_killed_compile_is_not_cached_but_crash_is(self):
         with tempfile.TemporaryDirectory() as tmp:

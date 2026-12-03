@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+WORKLOAD_FILE = HERE / "workloads.json"
 # FA 仓库根目录：向上查找包含 csrc/flash_attn 的目录，与本目录所在的层级无关。
 REPO = next(p for p in HERE.parents if (p / "csrc" / "flash_attn").is_dir())
 SRC = REPO / "csrc/flash_attn/src"
@@ -94,7 +95,7 @@ def stub_source(kernel):
 
 def shapes(kernel, profile):
     """[B, Sq, Sk, H] 列表；split-KV 使用解码风格的形状（短 query、长 KV）。"""
-    data = json.loads((HERE / "workloads.json").read_text())
+    data = json.loads(WORKLOAD_FILE.read_text())
     key = f"split_{profile}" if kernel.family == "fwd_split" else profile
     return data[key]
 
@@ -113,7 +114,7 @@ def entry_kernels(cubin):
 
 def extra_validation(kernel):
     """该 family 的附加验证用例：触及默认调用不会运行的内核变体（见 workloads.json）。"""
-    data = json.loads((HERE / "workloads.json").read_text())
+    data = json.loads(WORKLOAD_FILE.read_text())
     out = []
     for item in data.get("extra_validation", {}).get(kernel.family, []):
         shape_list = shapes(kernel, item["shapes"]) if isinstance(item["shapes"], str) else item["shapes"]

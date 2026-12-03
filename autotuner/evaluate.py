@@ -371,7 +371,7 @@ def load(path, name):
     return module
 
 
-def worker(args, kernel):
+def _worker(args, kernel):
     import torch as t
     t.cuda.set_device(args.device)
     if t.cuda.get_device_capability() != (8, 6):
@@ -399,12 +399,28 @@ def worker(args, kernel):
     return report
 
 
+def worker(args, kernel):
+    """复用整个批处理的启动检查；独立调用时只在初始化 CUDA 前检查一次。"""
+    from gpu_guard import startup_check
+    report = {}
+    startup = {"mode": "startup-only", "clean": False, "idle_confirmed": False, "runtime_monitoring": False}
+    try:
+        startup = startup_check(args.device)
+        report = _worker(args, kernel)
+    except Exception as exc:
+        report.update(status="failed", error=str(exc), error_type=type(exc).__name__,
+                      timing_stability_check_passed=False)
+    report["gpu_isolation"] = startup
+    return report
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--file", required=True, help="FA2 kernel file, e.g. flash_bwd_hdim64_fp16_sm80.cu")
     p.add_argument("--cubin", help="candidate cubin (default: default build)")
     p.add_argument("--baseline", help="baseline cubin (default: default build)")
-    p.add_argument("--workloads", default="default", choices=["default", "extended"])
+    p.add_argument("--workloads", default="default")
+    p.add_argument("--workload-file", type=Path, help="optional workload profiles; default: workloads.json")
     p.add_argument("--output", type=Path)
     p.add_argument("--rounds", type=int, default=11)
     p.add_argument("--launches", type=int, default=20)
@@ -419,6 +435,13 @@ def main():
     p.add_argument("--cand-cubin", help=argparse.SUPPRESS)
     args = p.parse_args()
     kernel = parse(args.file)
+    if args.workload_file:
+        import kernels
+        kernels.WORKLOAD_FILE = args.workload_file.resolve()
+    try:
+        shapes(kernel, args.workloads)
+    except (KeyError, OSError, ValueError) as exc:
+        p.error(f"invalid workload profile: {exc}")
     if args.worker:
         print(json.dumps(worker(args, kernel), allow_nan=False))
         return 0
@@ -432,6 +455,8 @@ def main():
                               "x3 inputs: 1e-3); LSE atol=rtol=2e-3",
               "timing_method": "CUDA events around a CUDA graph of repeated FA API calls; paired, alternating order"}
     try:
+        from gpu_guard import startup_check
+        report["gpu_isolation"] = startup_check(args.device)
         cand = Path(args.cubin) if args.cubin else build.default_cubin(kernel)
         base = Path(args.baseline) if args.baseline else build.default_cubin(kernel)
         report["artifacts"] = {n: {"path": str(c.resolve()), "sha256": build.sha256(c)}

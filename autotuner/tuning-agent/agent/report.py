@@ -30,6 +30,8 @@ ORIGINS = {
             "flag and pair, an earlier recommendation, results of similar kernels)",
     "tpe": "proposed by the TPE search",
     "refine": "grid refinement: the best search results combined with each value of the cheap llc/ptxas options",
+    "polish": "the best configuration after refinement with one option changed at a time: cheap llc/ptxas "
+              "options and opt on/off flags (also ones that ranking left out of the search)",
     "ablation": "a search winner with flags reverted one at a time, to check that each flag contributes",
     "history": "imported from earlier runs",
 }
@@ -257,7 +259,7 @@ def render(project, rec):
                                  _plain("kept"))
         for s in abl["steps"]:
             if s["removed"]:
-                flag = project.knobs[s["knob"]].render(s["value"])[0]
+                flag = project.knobs[s["knob"]].label(s["value"])
                 lines += _wrap_cells((flag, ABLATION_WIDTH, NAME_BREAKS), _plain(_x(s["geomean_without"])),
                                      _plain("removed (no effect)"))
         lines += ["", "`Without it` is the search-stage speedup after reverting only that flag."]
@@ -317,7 +319,7 @@ def render(project, rec):
                   "These never count as fast results; TPE treats them as constraint violations.", ""]
         common = _common_factor(ev["infeasible"])
         if common:
-            flags = " ".join(f"`{project.knobs[k].render(v)[0]}`" for k, v in common.items())
+            flags = " ".join(f"`{project.knobs[k].label(v)}`" for k, v in common.items())
             lines += [f"Common factor in all {len(ev['infeasible'])} rejected configurations: {flags}.", ""]
         for r in ev["infeasible"][:12]:
             lines.append(f"- {_cfg(project, r['config'], ' ')}: {r['status']}: {r['error'] or r['origin']}")
@@ -392,13 +394,17 @@ def render(project, rec):
 
     # ------------------------------------------------------------------ 过程
     st = ev["stats"]
+    polish_only = ev["split"].get("polish_only") or []
     lines += ["## How the agent got here", "",
               f"- Measurements for this kernel version: {ev['measurements']} configurations "
               f"({st['new_measurements']} new this run, {st['reused']} answered from the knowledge base); "
               f"{st['gpu_evaluations']} GPU evaluations; {ev['duration_seconds'] / 60:.1f} min wall time.",
               "- Stage cost split: " + ", ".join(f"{k} {v:.1f}s" for k, v in ev["split"]["stage_seconds"].items())
-              + f" → searched {', '.join(ev['split']['expensive']) or '-'} with TPE, refined "
-              f"{', '.join(ev['split']['cheap']) or '-'} by grid. Stage cache saved "
+              + " → searched "
+              + f"{', '.join(k for k in ev['split']['expensive'] if k not in polish_only) or '-'} with TPE, refined "
+              f"{', '.join(k for k in ev['split']['cheap'] if k not in polish_only) or '-'} by grid"
+              + (f", tried {', '.join(polish_only)} only one change at a time on the best" if polish_only else "")
+              + ". Stage cache saved "
               f"{st['compile_seconds_saved'] / 60:.1f} min of compilation ({st['compile_seconds'] / 60:.1f} min spent).",
               f"- Historical measurements adopted as priors: {ev['notes']['history_adopted']}."]
     for w in ev["notes"]["warm_starts"]:

@@ -29,6 +29,8 @@ class Candidate:
 
     @property
     def template(self):
+        if self.kind == "pipeline":  # 流水线选择：取值对应多个 opt 参数（knobs_for），这里只是显示名
+            return "pipeline={}"
         return f"--{self.option}" if self.kind == "flag" else f"--{self.option}={{}}"
 
     @property
@@ -96,6 +98,14 @@ def values_for(kind, default, choices, rules, name=None):
         bad = re.compile(rules["exclude_enum_values"])
         return [c for c in choices if c != default and not bad.search(c)][: rules["max_enum_values"]]
     return []
+
+
+def pipeline_candidates(spec):
+    """discovery.yaml 的 pipelines：每个流水线选择是 opt 选项 pipeline 的一个取值（默认 = default<O3> 不变）。"""
+    if not spec:
+        return []
+    return [Candidate("opt", "pipeline", "pipeline", "default<O3>", name, choice.get("description", ""))
+            for name, choice in spec["choices"].items()]
 
 
 def discover(stage, spec, exclude, rules, tool):

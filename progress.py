@@ -177,14 +177,17 @@ def kernel_state(name, budget, batch_start, alive=True, only=None, config=None):
         a = sum(" [A] " in line for line in seg)
         b = sum(" [B] " in line for line in seg)
         s = sum(" [S] " in line for line in seg)
+        pol = sum(" [P] " in line for line in seg)
         k = sum(re.search(r"\] confirm ", line) is not None for line in seg)
         trials, finalists = settings(config)
         if k:
             frac, what = 0.85 + 0.15 * min(1, k / finalists), f"confirming {min(k, finalists)}/{finalists} finalists"
         elif s:
             frac, what = 0.70 + 0.15 * min(1, s / 8), f"ablation, {s} configs"
+        elif pol:
+            frac, what = 0.65 + 0.05 * min(1, pol / 20), f"polishing, {pol} configs"
         elif b:
-            frac, what = 0.55 + 0.15 * min(1, b / 10), f"refining, {b} configs"
+            frac, what = 0.55 + 0.10 * min(1, b / 10), f"refining, {b} configs"
         elif a:
             frac, what = 0.05 + 0.5 * min(1, a / trials), f"TPE trial {min(a, trials)}/{trials}"
         else:

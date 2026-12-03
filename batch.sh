@@ -42,6 +42,15 @@ if [ "$1" = "--worker" ]; then  # 后台进程：实际的批处理
   trap 'rm -f "$PIDFILE"' EXIT
   trap 'exit 143' TERM INT
   echo "=== batch started $(date '+%F %H:%M'): $* | parallel $jobs_max${REDO_FLAG:+ | ${REDO_FLAG#--}}${CONFIG_FLAG:+ | config $config}" >> "$STATUS"
+  # 整个批处理只在这里检查一次；所有内核、重试和评测子进程继承同一份记录。
+  unset FA_GPU_STARTUP_REPORT
+  startup_report="$LOGS/gpu-startup-$(date '+%Y%m%d-%H%M%S')-$$.json"
+  if ! "$HERE/autotuner/tuning-agent/.venv/bin/python" "$HERE/autotuner/gpu_guard.py" --device 0 --output "$startup_report"; then
+    echo "=== batch stopped: GPU0 startup idle check failed $(date '+%F %H:%M')" >> "$STATUS"
+    exit 1
+  fi
+  export FA_GPU_STARTUP_REPORT="$startup_report"
+  echo "GPU0 startup check passed: $startup_report (no per-trial checks or monitoring)" >> "$STATUS"
   for spec in "$@"; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs_max" ]; do wait -n; done
     run_one "$spec" &

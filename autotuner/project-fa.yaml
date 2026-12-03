@@ -98,7 +98,7 @@ evaluator:
             "--rounds", "{rounds}", "--timeout", "{timeout}", "--output", "{output}"]
   # 报告列出搜索形状时的后备（运行时记录实际测量的形状；split-KV 文件使用 split_* 形状）。
   workloads_file: fa-option-agent/autotuner/workloads.json
-  fingerprint_files: [fa-option-agent/autotuner/evaluate.py, fa-option-agent/autotuner/build.py,
+  fingerprint_files: [fa-option-agent/autotuner/evaluate.py, fa-option-agent/autotuner/gpu_guard.py, fa-option-agent/autotuner/build.py,
                       fa-option-agent/autotuner/kernels.py, fa-option-agent/autotuner/workloads.json]
   timeout: 900
   gpu_index: 0

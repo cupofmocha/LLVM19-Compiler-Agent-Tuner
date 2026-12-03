@@ -22,6 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from .spec import canonical, sha256_bytes, sha256_file
+from .deadline import BudgetExpired, remaining, run_bounded
 
 # 复用统计（调用者用来估计不用缓存时的运行时间）：known 为 None 时不统计。否则第一次命中一个
 # 不在 known 中、且在 since（time.time()）之前生成的缓存项时，累计它当初的编译耗时；每项只算一次。
@@ -76,14 +77,16 @@ class StageCache:
         with self._guard:
             return self._locks[key]
 
-    def build(self, input_path, input_sha, config, toolchain_fp, timeout=None):
+    def build(self, input_path, input_sha, config, toolchain_fp, timeout=None, deadline=None):
         timeout = timeout or self.project.policy["compile_timeout"]
         cur_path, cur_sha = str(input_path), input_sha
         stages, spent, full, resources = [], 0.0, 0.0, {}
         for stage in self.project.stages:
+            if deadline is not None:
+                remaining(deadline)
             flags = self.project.stage_flags(stage.name, config)
             key = sha256_bytes(canonical([stage.name, cur_sha, flags, toolchain_fp, stage.args, stage.post]).encode())
-            meta, cached = self._get_or_run(stage, key, cur_path, config, timeout)
+            meta, cached = self._get_or_run(stage, key, cur_path, config, timeout, deadline)
             entry = str(self._dir(stage.name, key))
             stages.append({
                 "stage": stage.name, "input_sha": cur_sha, "output_sha": meta["output_sha"],
@@ -100,14 +103,14 @@ class StageCache:
     def _dir(self, stage_name, key):
         return self.root / stage_name / key[:2] / key
 
-    def _get_or_run(self, stage, key, input_path, config, timeout):
+    def _get_or_run(self, stage, key, input_path, config, timeout, deadline=None):
         final = self._dir(stage.name, key)
         meta = self._read(final)
         if meta is None:
             with self._lock(key):
                 meta = self._read(final)
                 if meta is None:
-                    meta = self._run(stage, key, final, input_path, config, timeout)
+                    meta = self._run(stage, key, final, input_path, config, timeout, deadline)
                     cached = False
                 else:
                     cached = True
@@ -126,7 +129,7 @@ class StageCache:
         except (FileNotFoundError, NotADirectoryError):
             return None
 
-    def _run(self, stage, key, final, input_path, config, timeout):
+    def _run(self, stage, key, final, input_path, config, timeout, deadline=None):
         tmp = self.root / "tmp" / f"{key}-{uuid.uuid4().hex[:8]}"
         tmp.mkdir(parents=True)
         out = tmp / stage.output
@@ -139,7 +142,15 @@ class StageCache:
                 log.write(json.dumps(cmd) + "\n")
                 log.flush()
                 try:
-                    proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+                    if deadline is None:
+                        proc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+                    else:
+                        proc = run_bounded(cmd, stdout=log, stderr=subprocess.STDOUT,
+                                           timeout=timeout, deadline=deadline)
+                except BudgetExpired:
+                    # 预算耗尽不代表选项不可行，不能把这个部分结果写入编译缓存。
+                    shutil.rmtree(tmp, ignore_errors=True)
+                    raise
                 except subprocess.TimeoutExpired:
                     meta.update(status="timeout", error=f"exceeded {timeout}s")
                     break

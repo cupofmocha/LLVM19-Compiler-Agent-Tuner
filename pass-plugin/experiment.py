@@ -18,7 +18,9 @@
   late:all+sink+merge fa-phi-sink + fa-merge-guards（每个越界检查的加载只有一个条件，ptxas 生成带谓词的加载）
   late:all+mask+sink+merge  再加 fa-mask-select
   late:all+ifcvt+sink+merge fa-if-convert（通用 if 转换，遮蔽链变为 select）+ fa-phi-sink + fa-merge-guards
-compile 与 measure 都可以用 --only REGEX 只处理名称匹配的变体。
+  late:all+ifcvt+sink+ic+merge  同上，fa-phi-sink 之后运行 instcombine：下沉后留下的 (x & 0xffff) | (x & 0xffff0000)
+                   （dot_do_o 每个 128 位加载 8 对，ptxas 不化简）折叠为 x
+compile 与 measure 都可以用 --only REGEX 只处理名称匹配的变体（compile 只替换这些变体的行）。
 结果在 results/<kernel>/，编译产物在 fa-option-agent/autotuner/build/.../pass-plugin/<插件 sha>/。
 """
 from __future__ import annotations
@@ -85,6 +87,10 @@ def variants(cands):
         ("late:all+ifcvt+sink+merge",
          "fa-smem-align," + late(lsv["pipeline"], ("fa-if-convert", "fa-phi-sink", "fa-merge-guards") + LATE),
          lsv["opt_flags"] + plugin),
+        ("late:all+ifcvt+sink+ic+merge",
+         "fa-smem-align," + late(lsv["pipeline"],
+                                 ("fa-if-convert", "fa-phi-sink", "instcombine", "fa-merge-guards") + LATE),
+         lsv["opt_flags"] + plugin),
         ("late:all+mask+sink+merge",
          "fa-smem-align," + late(lsv["pipeline"], ("fa-mask-select", "fa-phi-sink", "fa-merge-guards") + LATE),
          lsv["opt_flags"] + plugin),
@@ -110,6 +116,10 @@ def compile_all(stem, jobs, only=None):
     print(f"{stem}: {len(vs)} plugin variants, {jobs} parallel compiles")
     with ThreadPoolExecutor(jobs) as pool:
         rows = list(pool.map(lambda v: pexp.compile_one(raw, build, rec, *v), vs))
+    if only and (out / "candidates.json").exists():  # 只编译了部分变体：保留其他变体的行
+        names = {r["name"] for r in rows}
+        old = json.loads((out / "candidates.json").read_text())["candidates"]
+        rows = [r for r in old if r["name"] not in names] + rows
     ref = dict(exp["reference"])
     lsv = next(r for r in exp["candidates"] if r["name"] == "D-module-end:lsv+slp")
     ref["lsv+slp"] = {k: lsv[k] for k in lsv if k not in ("pipeline", "opt_flags", "name")}

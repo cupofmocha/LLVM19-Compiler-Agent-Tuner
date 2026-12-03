@@ -41,8 +41,11 @@ def log(project, message):
 
 
 def describe(project, config):
-    flags = [f for stage_flags in project.flags_by_stage(config).values() for f in stage_flags]
-    return " ".join(flags) or "(defaults)"
+    """日志中的配置：按阶段列出 flag；一个取值对应多个参数的 knob 显示为它的标签（如 pipeline=late-slp）。"""
+    config = project.normalize(config)
+    labels = [k.label(config[k.name]) for s in project.stages for k in project.knobs.values()
+              if k.stage == s.name and config[k.name] is not None]
+    return " ".join(labels) or "(defaults)"
 
 
 def search_shapes(project, recorded=None):
@@ -350,7 +353,7 @@ class Tuner:
         self._seed_study(study, a, b)
         if trials <= 0 or not a:
             return study
-        fixed = {k: None for k in b}
+        fixed = {k: None for k in self.p.knobs if k not in a}  # 廉价 knob 与只在 polish 中尝试的 knob
 
         def objective(trial):
             params = {k: trial.suggest_categorical(k, space[k]) for k in a}
@@ -384,7 +387,8 @@ class Tuner:
         added = 0
         for r in self.kb.trials(self.fp, self.profile):
             config = self.p.normalize(r["config"], strict=False)
-            if r["id"] in known or any(config[k] is not None for k in b) or not self.p.representable(config):
+            if (r["id"] in known or any(v is not None for k, v in config.items() if k not in a)
+                    or not self.p.representable(config)):
                 continue
             if r["status"] in FEASIBLE and r["geomean"] is not None:
                 value, constraint = r["geomean"], (0.0,)
@@ -433,6 +437,29 @@ class Tuner:
         with ThreadPoolExecutor(self.workers) as pool:
             list(pool.map(lambda c: self.measure(c, "refine", "B"), jobs))
 
+    def on_off(self, knob):
+        """取值只有省略与 true/false 的 knob（开关）。"""
+        values = [v for v in self.p.knobs[knob].values if v is not None]
+        return bool(values) and all(isinstance(v, bool) for v in values)
+
+    def polish(self, b, flips=()):
+        """把目前最好的配置的每个廉价阶段 knob 逐个改为它的其他取值，各测一次。网格细化在组合多时随机
+        抽样，run(polish_only=...) 的 knob 也不在网格中；而廉价选项的作用常常只在调优后的配置上出现：
+        fwd32 上 --nvptx-prec-divf32=0 单独 +0.6%，叠加在调优配置上 +1.7%，排序因此没有选中它。
+        flips：昂贵阶段的开关，也逐个翻转（每个需要完整编译 opt，所以只翻转开关、不试数值）。TPE 不一定在
+        最好的流水线上试过它们：bwd256 的 --simplifycfg-sink-common=false 只与插件流水线一起才有效（+0.9%）。
+        只加一个 knob 的噪声赢家由 simplify 去掉（贡献 < simplify_tolerance）。"""
+        best = next(iter(self.ranked()), None)
+        knobs = list(flips) + list(b)  # 开关在前：opt 编译最慢，先开始
+        if not knobs or not best:
+            return
+        config = self.p.normalize(best["config"])
+        jobs = [{**config, k: v} for k in knobs for v in self.p.knobs[k].values if v != config[k]]
+        self.log(f"polish: {len(jobs)} single changes to the best configuration so far: cheap-stage "
+                 f"({', '.join(b) or '-'})" + (f", expensive-stage on/off ({', '.join(flips)})" if flips else ""))
+        with ThreadPoolExecutor(self.workers) as pool:
+            list(pool.map(lambda c: self.measure(c, "polish", "P"), jobs))
+
     def simplify(self, row):
         """贪心消融：按阶段成本从低到高逐个回退 knob，性能损失 < tolerance 即删除。
 
@@ -454,7 +481,7 @@ class Tuner:
         contributions = []
         for knob, value in self.p.non_default(config).items():
             r = self.measure({**config, knob: None}, "ablation", "S", fresh=True)
-            contributions.append({"knob": knob, "value": value, "flag": self.p.knobs[knob].render(value)[0],
+            contributions.append({"knob": knob, "value": value, "flag": self.p.knobs[knob].label(value),
                                   "status": r["status"], "geomean_without": r.get("geomean")})
         removed = [s["knob"] for s in steps if s["removed"]]
         if removed:
@@ -479,17 +506,21 @@ class Tuner:
         return {"config": config, "build": build, "runs": runs, "gate": verdict}
 
     # ------------------------------------------------------------------ 主流程
-    def run(self, trials=24, minutes=60, refine=True, seeds=()):
+    def run(self, trials=24, minutes=60, refine=True, seeds=(), polish_only=()):
+        """polish_only：只在 polish 中逐个尝试的 knob（不进入 TPE 与细化网格），例如排序没有选中的选项。
+        昂贵阶段的开关（排序没有选中的，以及 TPE 搜索的）也在 polish 中逐个翻转。"""
         started = time.time()
         self.kb.set_target(self.fp, status="tuning")
+        self.polish_only = sorted(polish_only)
         try:
             self.prepare()
             a, b = self.split_knobs()
             self.adopt_history()
             self.run_warm_starts(self.warm_starts(seeds))
-            self.search(a, b, trials, minutes)
+            self.search([k for k in a if k not in self.polish_only], b, trials, minutes)
             if refine:
-                self.refine(a, b)
+                self.refine(a, [k for k in b if k not in self.polish_only])
+                self.polish(b, [k for k in a if self.on_off(k) or k in self.polish_only])
             rec = self.decide(a, b, started)
         except KeyboardInterrupt:
             self.kb.set_target(self.fp, status="queued")
@@ -525,7 +556,8 @@ class Tuner:
             "search_profile": self.profile, "holdout_profile": self.policy["holdout_profile"],
             "search_shapes": [list(s) for s in self.baseline.get("search_shapes", [])],
             "finalists": self.policy["finalists"],
-            "split": {"expensive": a, "cheap": b, "stage_seconds": self.stage_seconds},
+            "split": {"expensive": a, "cheap": b, "polish_only": getattr(self, "polish_only", []),
+                      "stage_seconds": self.stage_seconds},
             "baseline": {"cubin_sha": base_sha, "selfcheck": self.baseline["selfcheck"],
                          "resources": summarize_resources(self.baseline["build"].resources),
                          "compile_seconds": self.baseline["build"].full_seconds},
@@ -538,7 +570,9 @@ class Tuner:
             "trials": trial_summaries(all_rows),
             "input_sha": self.input_sha,
             "search": {"sampler": "Optuna TPE (multivariate, constraint-aware) on expensive-stage knobs, then grid "
-                                  "refinement of cheap-stage knobs", "seed": self.seed, "optuna": optuna.__version__},
+                                  "refinement of cheap-stage knobs, then one change at a time on the best "
+                                  "(cheap-stage values and expensive-stage on/off flags)",
+                       "seed": self.seed, "optuna": optuna.__version__},
             "ablation": ablation,
             "confirmed": [{"config": self.p.non_default(c["config"]), "cubin_sha": c["build"].sha,
                            "gate": c["gate"], "runs": c["runs"]} for c in confirmed],

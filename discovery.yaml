@@ -67,6 +67,140 @@ stages:
       - {option: preserve-relocs, kind: flag, default: false, values: [true],
          description: keep relocatable references for variables}
 
+# opt 的流水线选择：pass-plugin/libFAPasses.so（先运行 pass-plugin/build.sh）在 default<O3> 中跳过或插入 pass
+# （--fa-skip、--fa-pipeline-start、--fa-optimizer-last，见 pass-plugin/README.md），其他 opt flag 照常作用。
+# 每个选择是 opt 选项 `pipeline` 的一个取值（参数前自动加 -load-pass-plugin），与其他候选一样筛选、排序，
+# 并排在 opt 候选的最前面。always_search：有安全的取值就进入搜索（不占 ranking.top_options 的名额），
+# 由搜索与其他 flag 组合。取值来自 pipelines/（lsv+slp）与 pass-plugin/（late:* 变体）的实验。
+# fa-phi-sink 之后的 instcombine 折叠它留下的 (x & 0xffff) | (x & 0xffff0000)（pass-plugin/README.md 第 4 轮）。
+# +remat：在最后加 fa-smem-remat，循环内重新计算共享内存地址，减少寄存器占用（第 5 轮：bwd32 0.970 → 1.005 vs nvcc）。
+# +narrow：在最后加 fa-smem-narrow，ldmatrix/cp.async 的 32 位共享内存地址用 32 位计算（第 6 轮：fwd192 0.993 → 1.001）。
+pipelines:
+  plugin: pass-plugin/libFAPasses.so
+  always_search: true
+  choices:
+    late-slp:
+      description: SLP moved to the end, after the load-store vectorizer (pipelines/ experiment lsv+slp)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-optimizer-last=function(load-store-vectorizer,slp-vectorizer)
+    late-slp+mem:
+      description: late-slp plus global address space, shared-memory alignment and flat global addresses
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer)
+    late-slp+mem+guards:
+      description: late-slp+mem plus one predicate per bounds-checked load (fa-phi-sink, fa-merge-guards)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer)
+    late-slp+mem+guards+ifcvt:
+      description: late-slp+mem+guards plus mask branch chains folded into selects (fa-if-convert)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer)
+    mem+guards+ifcvt:
+      description: all plugin passes and the load-store vectorizer at the end; SLP stays at its O3 position
+      args:
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer)
+    late-slp+mem+remat:
+      description: late-slp+mem plus shared-memory addresses recomputed inside loops (fa-smem-remat)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-remat)
+    late-slp+mem+guards+remat:
+      description: late-slp+mem+guards plus shared-memory addresses recomputed inside loops (fa-smem-remat)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-remat)
+    late-slp+mem+guards+ifcvt+remat:
+      description: late-slp+mem+guards+ifcvt plus shared-memory addresses recomputed inside loops (fa-smem-remat)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-remat)
+    mem+guards+ifcvt+remat:
+      description: mem+guards+ifcvt plus shared-memory addresses recomputed inside loops (fa-smem-remat)
+      args:
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,fa-smem-remat)
+    late-slp+mem+narrow:
+      description: late-slp+mem plus 32-bit arithmetic for the 32-bit shared addresses of ldmatrix/cp.async (fa-smem-narrow)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow)
+    late-slp+mem+guards+narrow:
+      description: late-slp+mem+guards plus 32-bit arithmetic for the 32-bit shared addresses (fa-smem-narrow)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow)
+    late-slp+mem+guards+ifcvt+narrow:
+      description: late-slp+mem+guards+ifcvt plus 32-bit arithmetic for the 32-bit shared addresses (fa-smem-narrow)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow)
+    mem+guards+ifcvt+narrow:
+      description: mem+guards+ifcvt plus 32-bit arithmetic for the 32-bit shared addresses (fa-smem-narrow)
+      args:
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,fa-smem-narrow)
+    # +sext：最后把 zext nneg 改回 sext（fa-nneg-sext），llc 才能把常量偏移从下标中分离（bwd192 +1.65%）
+    late-slp+mem+narrow+sext:
+      description: late-slp+mem+narrow plus zext nneg back to sext, so llc splits constant offsets out of indices (fa-nneg-sext)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow,fa-nneg-sext)
+    late-slp+mem+guards+narrow+sext:
+      description: late-slp+mem+guards+narrow plus zext nneg back to sext (fa-nneg-sext)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow,fa-nneg-sext)
+    late-slp+mem+guards+ifcvt+narrow+sext:
+      description: late-slp+mem+guards+ifcvt+narrow plus zext nneg back to sext (fa-nneg-sext)
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow,fa-nneg-sext)
+    mem+guards+ifcvt+narrow+sext:
+      description: mem+guards+ifcvt+narrow plus zext nneg back to sext (fa-nneg-sext)
+      args:
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,fa-smem-narrow,fa-nneg-sext)
+    # +stores：合并分支尾部遗漏的第一项 store，再向量化，恢复完整 128 位全局存储。
+    late-slp+mem+narrow+sext+stores:
+      description: late-slp+mem+narrow+sext plus PHI-aware tail-store merging and final load-store vectorization
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow,fa-nneg-sext,fa-merge-tail-stores,load-store-vectorizer)
+    late-slp+mem+guards+narrow+sext+stores:
+      description: late-slp+mem+guards+narrow+sext plus PHI-aware tail-store merging and final load-store vectorization
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow,fa-nneg-sext,fa-merge-tail-stores,load-store-vectorizer)
+    late-slp+mem+guards+ifcvt+narrow+sext+stores:
+      description: late-slp+mem+guards+ifcvt+narrow+sext plus PHI-aware tail-store merging and final load-store vectorization
+      args:
+        - --fa-skip=slp-vectorizer
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,slp-vectorizer,fa-smem-narrow,fa-nneg-sext,fa-merge-tail-stores,load-store-vectorizer)
+    mem+guards+ifcvt+narrow+sext+stores:
+      description: mem+guards+ifcvt+narrow+sext plus PHI-aware tail-store merging and final load-store vectorization
+      args:
+        - --fa-pipeline-start=fa-smem-align
+        - --fa-optimizer-last=function(fa-if-convert,fa-phi-sink,instcombine,fa-merge-guards,fa-param-global,infer-address-spaces,fa-deep-align,fa-flatten-gep,load-store-vectorizer,fa-smem-narrow,fa-nneg-sext,fa-merge-tail-stores,load-store-vectorizer)
 # 对所有阶段生效的排除规则（选项名正则）。
 exclude:
   # 其他 GPU/CPU 目标
@@ -114,6 +248,25 @@ search:                            # tuning-agent：TPE + 细化 + 精简 + 确�
   trials: 12
   minutes: 30
   workers: 4
+
+# 仅 --target-nvcc 启用；普通 run 完全沿用上面的设置。
+# 基线、IR 和候选空间取自该内核已完成的普通 run，结果另存 target-runs/<时间>/。
+target_search:
+  speedup: 1.03                    # 对固定 nvcc 的目标加速比；每次独立确认均须达到
+  minutes: 300                     # 全流程墙钟预算（分钟），含最终确认；CLI --target-minutes 可覆盖
+  reserve_minutes: null            # 默认预留总预算的 20%，最多 60 分钟
+  workers: 4                      # 仅编译并行，GPU 测量仍串行
+  batch_size: 12                   # 每批新增的、正确且二进制不同的候选数
+  min_unique: 40                   # 常规停滞判定前至少测量的有效二进制数
+  patience_trials: 30              # 无显著进展的有效新二进制数
+  patience_minutes: 60             # 同时满足时间与数量条件，才判定常规停滞
+  improvement_epsilon: 0.005       # 独立复测改善至少 0.5% 才重置停滞计数
+  local_every: 3                  # 最多每 3 次建议强制 1 次局部试验；扩展阶段也保持此比例
+  local_regression_fraction: 0.10  # 其余配置相同时，加速比分数比中心低超过 10% 视为明显退步
+  local_bad_values: 2             # 至少 2 个取值、不同 cubin 明显退步后，该选项的邻居延后；不禁用 TPE
+  confirmations: 3                # 至少 3 个独立进程；最终另测本次运行保留的形状
+  finalists: 3                    # 包括初始 tuned，避免丢失现有结果
+  seed: 0
 
 # clang 前端参数：与 nvcc --use_fast_math 相同的数值设置（FTZ、近似超越函数），基线与候选都使用；
 # 原因与实验结果见 autotuner/build.py 的 NVCC_FLAGS。

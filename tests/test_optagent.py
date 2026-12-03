@@ -187,6 +187,39 @@ class SearchSelectionTest(unittest.TestCase):
             self.assertEqual({k: v["values"] for k, v in values.items()},
                              {"opt:pragma-unroll-threshold": [None, 4096, 65536], "opt:unroll-count": [None, 16]})
 
+    def test_values_that_passed_ranking_but_were_not_selected_go_to_polish(self):
+        # fwd64 实测：--nvptx-prec-divf32=0 单独 0.995x、叠加在最佳 flag 上 +0.7%，没进前 8；叠加在调优配置上 +0.9%。
+        # bwd256 实测：--simplifycfg-sink-common=false 在排序中（无插件）0.99996，叠加在插件流水线上 +0.9%
+        import json
+        from dataclasses import asdict
+        inline = Candidate("opt", "inline-threshold", "int", "225", 14400)
+        gvn = Candidate("opt", "enable-gvn-sink", "bool", "0", True)
+        sink = Candidate("opt", "simplifycfg-sink-common", "bool", "1", False)
+        wrong = Candidate("opt", "instcombine-code-sinking", "bool", "1", False)
+        unroll = Candidate("opt", "unroll-count", "int", "0", 4)
+        lsr = Candidate("llc", "disable-lsr", "bool", "0", True)
+        div = [Candidate("llc", "nvptx-prec-divf32", "int", "2", v) for v in (0, 1)]
+        slow = Candidate("ptxas", "maxrregcount", "int", "0", 128)
+        bad = Candidate("ptxas", "def-load-cache", "enum", "ca", "cv")
+        cands = [inline, gvn, sink, wrong, unroll, lsr, *div, slow, bad]
+        run = optagent.Run(CFG, optagent.fa_kernels.parse("flash_fwd_hdim64_fp16_sm80"))
+        row = lambda c, g, status="passed": {**asdict(c), "status": status, "geomean": g}  # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            run.dir = Path(tmp)
+            (run.dir / "discover.json").write_text(json.dumps({"stats": {}, "candidates": [asdict(c) for c in cands]}))
+            (run.dir / "screen.json").write_text(json.dumps({
+                "stage_seconds": {"opt": 24.9, "llc": 0.3, "ptxas": 1.6},
+                "results": [{**asdict(c), "outcome": EFFECTIVE} for c in cands]}))
+            (run.dir / "rank.json").write_text(json.dumps({
+                "selected": {"opt:inline-threshold": [14400], "llc:disable-lsr": [True]},
+                "rows": [row(inline, 1.218), row(gvn, 1.0), row(sink, 0.98), row(wrong, None, "infeasible"),
+                         row(unroll, 1.0), row(lsr, 1.01), row(div[0], 0.9946),
+                         row(div[1], 0.9946, "duplicate"), row(slow, 0.95), row(bad, None, "infeasible")]}))
+            sel = run.search_candidates()
+            # 廉价阶段：慢于 min_speedup、结果错误的不算；opt（昂贵）阶段只算开关，不看速度，结果错误的不算
+            self.assertEqual(run.polish_candidates(sel), [gvn, sink, *div])
+            self.assertEqual(run.polish_candidates(sel + div + [gvn, sink]), [])  # 已在搜索中（例如上一次的推荐用到）
+
 
     def test_options_tested_counts_and_unscreened_values(self):
         import json
@@ -234,6 +267,24 @@ class ContextRankingTest(unittest.TestCase):
                          ["opt:inlinehint-threshold", "opt:slp-max-vf"])
         self.assertTrue(CFG["ranking"]["context"])
 
+    def test_options_that_build_the_same_binary_take_one_slot(self):
+        # fwd64 实测：四个关闭 SLP 的 flag 二进制相同（1.100x），占去 8 个名额中的 4 个，
+        # --nvptx-prec-divf32=0（+0.7%）因此没有进入搜索
+        ctx = lambda stage, option, value, rel, sha: {"stage": stage, "option": option, "value": value,  # noqa: E731
+                                                      "status": "passed", "relative": rel, "cubin_sha": sha}
+        rows = [{"stage": "opt", "option": "inline-threshold", "value": 14400, "status": "passed", "geomean": 1.219,
+                 "cubin_sha": "ctx"}]
+        context_rows = [ctx("opt", "slp-max-vf", 1, 1.100, "noslp"), ctx("opt", "slp-min-reg-size", 256, 1.100, "noslp"),
+                        ctx("opt", "slp-threshold", 1000, 1.100, "noslp"), ctx("opt", "slp-threshold", -10, 1.02, "x"),
+                        ctx("opt", "vectorize-slp", False, 1.100, "noslp"), ctx("llc", "disable-lsr", True, 1.019, "lsr"),
+                        ctx("llc", "nvptx-prec-divf32", 0, 1.007, "div")]
+        sel = optagent.select_options(rows, context_rows, 0.99, 4)
+        self.assertEqual(list(sel), ["opt:inline-threshold", "opt:slp-max-vf", "llc:disable-lsr",
+                                     "llc:nvptx-prec-divf32"])
+        # 没有 cubin_sha 的旧 rank.json：与以前相同
+        old = [{k: v for k, v in r.items() if k != "cubin_sha"} for r in context_rows]
+        self.assertEqual(list(optagent.select_options(rows, old, 0.99, 4))[2:], ["opt:slp-min-reg-size", "opt:slp-threshold"])
+
 
 class DiscoveryFingerprintTest(unittest.TestCase):
     def test_changing_the_candidate_settings_changes_the_fingerprint(self):
@@ -245,6 +296,160 @@ class DiscoveryFingerprintTest(unittest.TestCase):
         budget["screening"]["minutes"] = 90
         self.assertNotEqual(optagent.discovery_fingerprint(more), base)   # 新增候选 → 重新 discover
         self.assertEqual(optagent.discovery_fingerprint(budget), base)    # 只改预算 → 不需要
+        pipes = copy.deepcopy(CFG)
+        pipes["pipelines"]["choices"]["late-slp"]["args"].append("--fa-verbose")
+        self.assertNotEqual(optagent.discovery_fingerprint(pipes), base)  # 流水线选择改变 → 重新 discover
+        none = copy.deepcopy(CFG)
+        del none["pipelines"]
+        self.assertNotEqual(optagent.discovery_fingerprint(none), base)
+
+
+class ResumeTest(unittest.TestCase):
+    def test_a_rerun_that_fails_midway_does_not_keep_old_later_phases(self):
+        # 设置改变 → 重新运行全部阶段；rank 失败（GPU 忙碌）。下次运行时 discover 的指纹已匹配，
+        # 但 rank、search、nvcc 必须重新运行，不能沿用改变设置之前的旧结果（bwd160 曾经如此）
+        import json
+        from unittest import mock
+        ran = []
+
+        def phase_method(phase, fail):
+            def method(self):
+                if phase in fail:
+                    sys.exit("GPU busy; retry later")
+                ran.append(phase)
+                data = {"config": optagent.discovery_fingerprint(CFG)} if phase == "discover" else {}
+                (self.dir / f"{phase}.json").write_text(json.dumps(data))
+            return method
+
+        def main(fail=(), *extra):
+            with mock.patch.multiple(optagent.Run, tested=lambda self: None,
+                                     **{p: phase_method(p, fail) for p in optagent.PHASES}), \
+                    mock.patch.object(optagent, "summarize", lambda: ("summary", 0, 0)), \
+                    mock.patch.object(optagent, "startup_check", return_value={"mode": "startup-only"}), \
+                    mock.patch.object(sys, "argv", ["optagent", "run", "--file", "flash_fwd_hdim64_fp16_sm80.cu", *extra]):
+                optagent.main()
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(optagent, "RESULTS", Path(tmp)):
+            folder = Path(tmp) / "flash_fwd_hdim64_fp16_sm80"
+            folder.mkdir()
+            for phase in optagent.PHASES:  # 旧设置下完成的运行
+                (folder / f"{phase}.json").write_text(json.dumps({"config": "old"} if phase == "discover" else {}))
+            with self.assertRaises(SystemExit):
+                main(fail=("rank",))
+            self.assertEqual(ran, ["discover", "screen"])
+            self.assertEqual(sorted(p.stem for p in folder.glob("*.json") if p.stem in optagent.PHASES),
+                             ["discover", "screen"])  # 旧的 rank/search/nvcc 已删除
+            main()
+            self.assertEqual(ran, ["discover", "screen", "rank", "search", "nvcc"])
+            # --redo rank 中途失败：rank 自己的旧检查点也不能留下
+            ran.clear()
+            with self.assertRaises(SystemExit):
+                main(("rank",), "--redo", "rank")
+            main()
+            self.assertEqual(ran, ["rank", "search", "nvcc"])
+
+
+class PipelineChoiceTest(unittest.TestCase):
+    def run_for(self, tmp, cfg=CFG):
+        run = optagent.Run(cfg, optagent.fa_kernels.parse("flash_fwd_hdim64_fp16_sm80"))
+        run.dir = Path(tmp)
+        return run
+
+    def test_choices_are_opt_candidates_rendered_with_the_plugin(self):
+        import subprocess
+        from discover import pipeline_candidates
+        pipes = pipeline_candidates(CFG["pipelines"])
+        self.assertEqual([c.value for c in pipes], list(CFG["pipelines"]["choices"]))
+        self.assertEqual(pipes[0].flag, "pipeline=late-slp")
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self.run_for(tmp)
+            args = run.pipeline_args()
+            plugin = Path(args["late-slp"][0].split("=", 1)[1])
+            # 按内容复制的插件：路径（即编译缓存的键）随插件内容变化
+            self.assertEqual(plugin.read_bytes(), (HERE / CFG["pipelines"]["plugin"]).read_bytes())
+            self.assertEqual(plugin.parent.name, optagent.sha256_file(plugin)[:16])
+            inline = Candidate("opt", "inline-threshold", "int", "225", 3600)
+            project = run.project("test", optagent.knobs_for(pipes + [inline], args))
+            flags = project.stage_flags("opt", {"opt:pipeline": "late-slp+mem", "opt:inline-threshold": 3600})
+            choice = CFG["pipelines"]["choices"]["late-slp+mem"]["args"]
+            self.assertEqual(flags, [f"-load-pass-plugin={plugin}", *choice, "--inline-threshold=3600"])
+            self.assertEqual(project.knobs["opt:pipeline"].label("late-slp+mem"), "pipeline=late-slp+mem")
+            # 真实的 opt 接受每个选择的参数（插件的选项在 -load-pass-plugin 之后、pass 名称能解析）
+            ir = 'target triple = "nvptx64-nvidia-cuda"\ndefine void @f() {\n  ret void\n}\n'
+            for name in args:
+                cmd = [str(optagent.fa_toolchain.BIN / "opt"), "-passes=default<O3>", "-disable-output",
+                       *project.stage_flags("opt", {"opt:pipeline": name})]
+                proc = subprocess.run(cmd, input=ir, capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 0, (name, proc.stderr))
+
+    def test_discover_puts_choices_first_and_search_always_gets_them(self):
+        import copy
+        import json
+        from dataclasses import asdict
+        from discover import pipeline_candidates
+        pipes = pipeline_candidates(CFG["pipelines"])[:3]
+        inline = Candidate("opt", "inline-threshold", "int", "225", 3600)
+        cands = pipes + [inline]
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self.run_for(tmp)
+            (run.dir / "discover.json").write_text(json.dumps({"stats": {}, "candidates": [asdict(c) for c in cands]}))
+            outcome = [EFFECTIVE, EFFECTIVE, UNSAFE, EFFECTIVE]
+            (run.dir / "screen.json").write_text(json.dumps({"results": [
+                {**asdict(c), "outcome": o} for c, o in zip(cands, outcome)]}))
+            (run.dir / "rank.json").write_text(json.dumps({"selected": {"opt:inline-threshold": [3600]}, "rows": [
+                {**asdict(c), "status": "passed"} for c in cands]}))
+            # 排序没有选中流水线，但 always_search：安全的取值进入搜索（编译失败的不进入）
+            self.assertEqual([c.value for c in run.search_candidates()], [pipes[0].value, pipes[1].value, 3600])
+            off = copy.deepcopy(CFG)
+            off["pipelines"]["always_search"] = False
+            run.cfg = off
+            self.assertEqual([c.value for c in run.search_candidates()], [3600])
+
+    def test_seed_adds_the_best_choice_to_the_best_pair(self):
+        import json
+        from dataclasses import asdict
+        from discover import pipeline_candidates
+        pipe = pipeline_candidates(CFG["pipelines"])
+        row = lambda c, g, rel: {**asdict(c), "status": "passed", "geomean": g, "relative": rel,  # noqa: E731
+                                 "same_as_context": False}
+        slp = Candidate("opt", "slp-max-vf", "int", "0", 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self.run_for(tmp)
+            (run.dir / "rank.json").write_text(json.dumps({
+                "context": {"knob": "opt:inline-threshold", "value": 3600, "geomean": 1.6, "flag": "x"},
+                "context_rows": [row(slp, 1.70, 1.0625), row(pipe[0], 1.65, 1.03), row(pipe[3], 1.68, 1.05)]}))
+            seeds = [s for s, _ in run.seeds()]
+            pair = {"opt:inline-threshold": 3600, "opt:slp-max-vf": 1}
+            self.assertEqual(seeds, [{"opt:inline-threshold": 3600}, pair, {**pair, "opt:pipeline": pipe[3].value}])
+
+    def test_rerun_measures_the_previous_recommendation_and_its_pipeline_extensions_first(self):
+        # fwd128 重新运行时排序没有再选中 llc --nvptx-prec-divf32（上一次推荐用到）：搜索仍然包含这个取值，
+        # 并先测上一次的推荐，以及只多一个部分的流水线（late-slp+mem → +guards、+remat、+narrow）
+        import json
+        from dataclasses import asdict
+        from discover import pipeline_candidates
+        inline = Candidate("opt", "inline-threshold", "int", "225", 57600)
+        prec = Candidate("llc", "nvptx-prec-divf32", "int", "2", 1)
+        cands = pipeline_candidates(CFG["pipelines"]) + [inline, prec]
+        with tempfile.TemporaryDirectory() as tmp:
+            run = self.run_for(tmp)
+            (run.dir / "discover.json").write_text(json.dumps({"stats": {}, "candidates": [asdict(c) for c in cands]}))
+            (run.dir / "screen.json").write_text(json.dumps({"results": [
+                {**asdict(c), "outcome": EFFECTIVE} for c in cands]}))
+            (run.dir / "rank.json").write_text(json.dumps({"selected": {"opt:inline-threshold": [57600]}, "rows": []}))
+            self.assertIsNone(run.previous_best())
+            self.assertEqual(run.seeds(), [])
+            previous = {"opt:pipeline": "late-slp+mem", "opt:inline-threshold": 57600, "llc:nvptx-prec-divf32": 1}
+            report = run.dir / "search" / "reports" / run.kernel.stem / "0123abcd"
+            report.mkdir(parents=True)
+            (report / "recommendation.json").write_text(json.dumps({
+                "status": "validated", "config": {**previous, "opt:slp-max-vf": None}}))
+            self.assertEqual(run.previous_best(), previous)
+            self.assertNotIn(prec, run.search_candidates())
+            self.assertIn(prec, run.search_candidates(previous))
+            seeds = [s for s, _ in run.seeds(previous)]
+            self.assertEqual(seeds, [previous] + [{**previous, "opt:pipeline": f"late-slp+mem+{p}"}
+                                                  for p in ("guards", "remat", "narrow")])
 
 
 class ProjectTest(unittest.TestCase):
@@ -266,6 +471,29 @@ class ProjectTest(unittest.TestCase):
             self.assertIn("{root}/fa-option-agent/autotuner/evaluate.py", project.evaluator["command"])
             self.assertEqual(optagent.fa_build.BUILD, HERE / "autotuner" / "build" / "llvm-19.1.3")
             self.assertEqual((Path(tmp) / "test" / "cache").resolve(), HERE / "autotuner" / "state" / "cache")
+
+
+class SummaryTest(unittest.TestCase):
+    def test_rebuild_keeps_sheets_added_by_hand(self):
+        from openpyxl import Workbook
+        import summary
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "kernel_optimization.xlsx"
+            wb = Workbook()
+            wb.active.title = "Kernels"
+            wb.create_sheet("Effect of Plugin LLVM passes")["A1"] = "bwd64 0.998"
+            wb.create_sheet("Notes")
+            wb.save(path)
+            wb, order = summary.base_workbook(path)
+            self.assertEqual(wb.sheetnames, ["Effect of Plugin LLVM passes"])  # 只去掉生成的工作表
+            self.assertEqual(wb["Effect of Plugin LLVM passes"]["A1"].value, "bwd64 0.998")
+            wb.create_sheet("Kernels", order["Kernels"])
+            wb.create_sheet("Notes", order["Notes"])
+            self.assertEqual(wb.sheetnames, ["Kernels", "Effect of Plugin LLVM passes", "Notes"])  # 位置不变
+            fresh, order = summary.base_workbook(Path(tmp) / "missing.xlsx")
+            self.assertEqual((fresh.sheetnames, order), ([], {}))
+        self.assertTrue(summary.PLUGIN_ARG.match("--fa-skip=slp-vectorizer"))
+        self.assertFalse(summary.PLUGIN_ARG.match("--inline-threshold=3600"))
 
 
 if __name__ == "__main__":
