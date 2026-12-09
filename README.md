@@ -75,6 +75,53 @@ nvcc      the same file compiled by nvcc with FlashAttention's setup.py flags (n
           head: nvcc vs clang -O3, and tuned clang vs nvcc (same evaluator, validation, paired timing)
 ```
 
+## Batch execution (`batch.sh`)
+
+After completing the setup above, run the following from the FlashAttention checkout. Kernels run
+**one at a time, in the order listed**, through `discover → screen → rank → search → nvcc`:
+
+```bash
+cd llvm-experiment/fa-option-agent
+./batch.sh \
+  flash_fwd_hdim224_fp16_sm80:30 \
+  flash_fwd_hdim256_fp16_sm80:30 \
+  flash_fwd_split_hdim32_fp16_sm80:30
+```
+
+Each argument is `kernel_name:screening_minutes`; the `.cu` suffix is optional. Omitting `:minutes`
+uses 30 minutes. This controls screening only. Other settings come from `discovery.yaml`, including
+the normal TPE budget of 12 newly recorded configurations or 30 minutes. The complete batch has no
+global time limit. Each completed kernel updates `LLVM19_kernel_results/kernel_optimization.xlsx`.
+
+To run in tmux, first open or attach a session with `tmux new-session -A -s fa2`, change into this
+project directory, and execute the batch command there. Detach with **Ctrl-B, then D**. The batch
+continues in the background when the terminal closes.
+
+```bash
+./batch.sh --progress   # reopen the live progress display
+./batch.sh --stop       # stop the batch; keep completed phases and cached compiles
+```
+
+**Ctrl-C in the progress display stops the entire batch.** To resume, rerun the same batch command;
+finished phases are reused. Starting another batch while one is active shows its progress instead.
+
+Optional controls go before the kernel arguments:
+
+| Option | Behavior |
+|---|---|
+| `--parallel 3` | Run up to three kernel workflows concurrently; screening compiles overlap, while GPU phases take turns. `--parallel` alone also uses three. |
+| `--redo rank` | Repeat ranking and all later phases for each listed kernel. |
+| `--only nvcc` | Run only the nvcc comparison for kernels whose earlier phases are complete. |
+| `--config path/to/config.yaml` | Use another discovery/search configuration. |
+
+With `--parallel`, screening targets the estimated compilation coverage of running alone and allows
+up to three times the screening wall-time budget.
+
+GPU0 is checked once at batch startup; all kernels and retries inherit that check. Per-kernel logs
+are in `LLVM19_kernel_results/logs/<kernel_name>.log`, and `batch.status` in the same directory records
+the queue and completion status. On the RTX 3090, omit backward head-dimension-224 kernels: this FA2
+version requires A100/A800 or H100/H800 for those kernels.
+
 ## Optional nvcc-target search mode
 
 For a kernel that has already completed the normal flow, enable the separate mode with `--target-nvcc`:
@@ -178,19 +225,15 @@ compiled again.
 ```bash
 cd llvm-experiment/fa-option-agent
 ./optagent discover --file flash_fwd_hdim64_fp16_sm80.cu   # list candidates only (seconds, no compile)
-./optagent run      --file flash_fwd_hdim64_fp16_sm80.cu   # all four phases
-./optagent run      --file flash_fwd_hdim64_fp16_sm80.cu --redo rank   # rerun rank and search only
+./optagent run      --file flash_fwd_hdim64_fp16_sm80.cu   # full flow, including the nvcc comparison
+./optagent run      --file flash_fwd_hdim64_fp16_sm80.cu --redo rank   # rerun rank, search and nvcc
 ./optagent run      --file flash_bwd_hdim64_fp16_sm80.cu --screen-minutes 60   # larger screening budget
 ./optagent run      --file flash_fwd_hdim64_fp16_sm80.cu --until screen       # stop after screening
 ./optagent show     --file flash_fwd_hdim64_fp16_sm80.cu   # paths of DISCOVERY.md / RECOMMENDATION.md
 ./optagent summary                                         # rebuild LLVM19_kernel_results/kernel_optimization.xlsx
-./batch.sh flash_fwd_hdim128_bf16_sm80:30 flash_bwd_hdim128_fp16_sm80:90   # several files (file:screen minutes), one
-                                                         # after another, with a live progress bar (Ctrl-C stops all)
-./batch.sh --parallel flash_fwd_hdim128_bf16_sm80:30 ...  # up to 3 at once: screening in parallel, GPU phases take turns
-./batch.sh --progress                                      # reopen the progress bar of a running batch
-./batch.sh --stop                                          # stop the running batch (checkpoints and compiles are kept)
-./batch.sh --only nvcc flash_fwd_hdim64_fp16_sm80 ...      # add the nvcc comparison to already tuned files (no re-tuning)
 ```
+
+For several kernel files, see [Batch execution](#batch-execution-batchsh) above.
 
 **Pipeline choices.** `discovery.yaml` `pipelines` lists named edits of `default<O3>`, made by the pass plugin
 (`pass-plugin/`, see its README): skip passes of the default pipeline (`--fa-skip`) and insert passes, including
